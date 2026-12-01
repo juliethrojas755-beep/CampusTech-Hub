@@ -8,24 +8,32 @@ const seccionUsuarios = document.getElementById('seccion-users');
 function dibujarVista() {
     seccionUsuarios.innerHTML = `
         <h2>Gestión de usuarios</h2>
-        <form id="formulario-usuario" class="tarjeta formulario espaciado">
+        <form id="formulario-usuario" class="tarjeta formulario formulario--rejilla espaciado">
             <h3>Registrar usuario</h3>
 
-            <label for="usuario-nombre-nuevo">Nombre</label>
-            <input type="text" id="usuario-nombre-nuevo" maxlength="100" required>
+            <div class="campo">
+                <label for="usuario-nombre-nuevo">Nombre</label>
+                <input type="text" id="usuario-nombre-nuevo" maxlength="100" required>
+            </div>
 
-            <label for="usuario-email-nuevo">Correo electrónico</label>
-            <input type="email" id="usuario-email-nuevo" maxlength="150" required>
+            <div class="campo">
+                <label for="usuario-email-nuevo">Correo electrónico</label>
+                <input type="email" id="usuario-email-nuevo" maxlength="150" required>
+            </div>
 
-            <label for="usuario-password-nuevo">Contraseña (mínimo 8 caracteres)</label>
-            <input type="password" id="usuario-password-nuevo" minlength="8" maxlength="100"
-                   autocomplete="new-password" required>
+            <div class="campo">
+                <label for="usuario-password-nuevo">Contraseña (mínimo 8 caracteres)</label>
+                <input type="password" id="usuario-password-nuevo" minlength="8" maxlength="100"
+                       autocomplete="new-password" required>
+            </div>
 
-            <label for="usuario-rol-nuevo">Rol</label>
-            <select id="usuario-rol-nuevo" required>
-                <option value="USER">USER (participante)</option>
-                <option value="ADMIN">ADMIN (administrador)</option>
-            </select>
+            <div class="campo">
+                <label for="usuario-rol-nuevo">Rol</label>
+                <select id="usuario-rol-nuevo" required>
+                    <option value="USER">USER (participante)</option>
+                    <option value="ADMIN">ADMIN (administrador)</option>
+                </select>
+            </div>
 
             <button type="submit" class="boton">Registrar usuario</button>
         </form>
@@ -88,15 +96,15 @@ function dibujarTabla(usuarios) {
 
     const filas = usuarios.map((usuario) => `
         <tr>
-            <td>${escaparHtml(usuario.name)}</td>
-            <td>${escaparHtml(usuario.email)}</td>
-            <td><span class="insignia insignia--${usuario.role.toLowerCase()}">${usuario.role}</span></td>
-            <td>
+            <td data-label="Nombre">${escaparHtml(usuario.name)}</td>
+            <td data-label="Correo">${escaparHtml(usuario.email)}</td>
+            <td data-label="Rol"><span class="insignia insignia--${usuario.role.toLowerCase()}">${usuario.role}</span></td>
+            <td data-label="Estado">
                 <span class="insignia insignia--${usuario.active ? 'activo' : 'inactivo'}">
                     ${usuario.active ? 'Activo' : 'Inactivo'}
                 </span>
             </td>
-            <td>
+            <td data-label="Acción">
                 <button type="button"
                         class="boton boton--pequeno ${usuario.active ? 'boton--peligro' : ''}"
                         data-id="${usuario.id}"
