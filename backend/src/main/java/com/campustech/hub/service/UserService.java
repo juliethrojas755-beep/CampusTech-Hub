@@ -1,5 +1,6 @@
 package com.campustech.hub.service;
 
+import com.campustech.hub.dto.ChangePasswordRequest;
 import com.campustech.hub.dto.UserRequest;
 import com.campustech.hub.dto.UserResponse;
 import com.campustech.hub.exception.BusinessRuleException;
@@ -70,6 +71,29 @@ public class UserService {
             usuario.desactivar();
         }
         return toResponse(usuario);
+    }
+
+    public UserResponse obtenerPerfil(String email) {
+        return toResponse(buscarPorEmail(email));
+    }
+
+    @Transactional
+    public void cambiarPassword(String email, ChangePasswordRequest request) {
+        User usuario = buscarPorEmail(email);
+
+        if (!passwordEncoder.matches(request.currentPassword(), usuario.getPassword())) {
+            throw new BusinessRuleException("La contraseña actual no es correcta");
+        }
+        if (passwordEncoder.matches(request.newPassword(), usuario.getPassword())) {
+            throw new BusinessRuleException("La nueva contraseña debe ser diferente a la actual");
+        }
+
+        usuario.cambiarPassword(passwordEncoder.encode(request.newPassword()));
+    }
+
+    private User buscarPorEmail(String email) {
+        return userRepository.findByEmail(email)
+                .orElseThrow(() -> new ResourceNotFoundException("No existe un usuario con el correo " + email));
     }
 
     private UserResponse toResponse(User usuario) {
