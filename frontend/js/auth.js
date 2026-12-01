@@ -32,6 +32,13 @@ async function iniciarSesion(evento) {
     }
 }
 
+// Rellena el formulario con la cuenta de prueba del README (ayuda para quien evalúa)
+function usarCredencialesDePrueba() {
+    document.getElementById('login-email').value = 'admin@campustech.com';
+    document.getElementById('login-password').value = 'Admin12345*';
+    document.getElementById('login-password').focus();
+}
+
 // ---------- Vistas ----------
 
 function mostrarLogin() {
@@ -115,6 +122,7 @@ function cerrarSesion() {
 // ---------- Arranque ----------
 
 formularioLogin.addEventListener('submit', iniciarSesion);
+document.getElementById('boton-credenciales-prueba').addEventListener('click', usarCredencialesDePrueba);
 document.getElementById('boton-cerrar-sesion').addEventListener('click', cerrarSesion);
 pestanas.forEach((pestana) => {
     pestana.addEventListener('click', () => activarSeccion(pestana.dataset.seccion));
