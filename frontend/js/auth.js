@@ -60,6 +60,7 @@ function mostrarAplicacion() {
     barraSuperior.hidden = false;
 
     document.getElementById('usuario-nombre').textContent = usuario.name;
+    document.getElementById('usuario-avatar').textContent = usuario.name.trim().charAt(0).toUpperCase();
     const insigniaRol = document.getElementById('usuario-rol');
     insigniaRol.textContent = usuario.role;
     insigniaRol.className = `insignia insignia--${usuario.role.toLowerCase()}`;
