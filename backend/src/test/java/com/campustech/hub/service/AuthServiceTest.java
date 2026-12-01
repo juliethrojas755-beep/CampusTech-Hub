@@ -17,6 +17,7 @@ import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.util.Optional;
 
@@ -36,6 +37,8 @@ class AuthServiceTest {
     private UserRepository userRepository;
     @Mock
     private JwtService jwtService;
+    @Mock
+    private PasswordEncoder passwordEncoder;
 
     @InjectMocks
     private AuthService authService;
@@ -68,14 +71,31 @@ class AuthServiceTest {
     }
 
     @Test
-    void iniciarSesion_conUsuarioInactivo_lanzaBadCredentialsConMensajeDeCuentaDesactivada() {
+    void iniciarSesion_conUsuarioInactivoYClaveCorrecta_avisaQueLaCuentaEstaDesactivada() {
+        User inactivo = new User("Ana", "ana@campustech.com", "hash", Role.USER);
+        inactivo.desactivar();
         when(authenticationManager.authenticate(any())).thenThrow(new DisabledException("User is disabled"));
+        when(userRepository.findByEmail("ana@campustech.com")).thenReturn(Optional.of(inactivo));
+        when(passwordEncoder.matches("Clave12345", "hash")).thenReturn(true);
 
         assertThatThrownBy(() -> authService.iniciarSesion(new LoginRequest("ana@campustech.com", "Clave12345")))
                 .isInstanceOf(BadCredentialsException.class)
                 .hasMessageContaining("desactivada");
 
         verify(jwtService, never()).generarToken(any(), any());
+    }
+
+    @Test
+    void iniciarSesion_conUsuarioInactivoYClaveIncorrecta_noRevelaQueLaCuentaEstaDesactivada() {
+        User inactivo = new User("Ana", "ana@campustech.com", "hash", Role.USER);
+        inactivo.desactivar();
+        when(authenticationManager.authenticate(any())).thenThrow(new DisabledException("User is disabled"));
+        when(userRepository.findByEmail("ana@campustech.com")).thenReturn(Optional.of(inactivo));
+        when(passwordEncoder.matches("adivinada", "hash")).thenReturn(false);
+
+        assertThatThrownBy(() -> authService.iniciarSesion(new LoginRequest("ana@campustech.com", "adivinada")))
+                .isInstanceOf(BadCredentialsException.class)
+                .hasMessage("Correo o contraseña incorrectos");
     }
 
     @Test
