@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CampusTech Hub</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+    <!-- Barra superior: auth.js la muestra solo con sesión iniciada -->
+    <header id="barra-superior" class="barra-superior" hidden>
+        <span class="barra-superior__marca">CampusTech Hub</span>
+
+        <!-- Pestañas: data-roles indica qué roles las pueden ver -->
+        <nav id="navegacion" class="navegacion">
+            <button type="button" class="pestana" data-seccion="seccion-workshops" data-roles="USER,ADMIN">Talleres</button>
+            <button type="button" class="pestana" data-seccion="seccion-enrollments" data-roles="USER">Mis inscripciones</button>
+            <button type="button" class="pestana" data-seccion="seccion-users" data-roles="ADMIN">Usuarios</button>
+        </nav>
+
+        <div class="barra-superior__usuario">
+            <span id="usuario-nombre"></span>
+            <span id="usuario-rol" class="insignia"></span>
+            <button type="button" id="boton-cerrar-sesion" class="boton boton--secundario">Cerrar sesión</button>
+        </div>
+    </header>
+
+    <main class="contenido">
+        <!-- Alertas visuales (las crea ui.js) -->
+        <div id="contenedor-alertas" class="contenedor-alertas" aria-live="polite"></div>
+
+        <!-- Módulo de Sebastián: inicio de sesión -->
+        <section id="seccion-login" class="seccion seccion--login">
+            <form id="formulario-login" class="tarjeta formulario" novalidate>
+                <h1>Iniciar sesión</h1>
+                <label for="login-email">Correo electrónico</label>
+                <input type="email" id="login-email" autocomplete="username" required>
+
+                <label for="login-password">Contraseña</label>
+                <input type="password" id="login-password" autocomplete="current-password" required>
+
+                <button type="submit" class="boton">Entrar</button>
+            </form>
+        </section>
+
+        <!-- Cada integrante llena su sección desde su archivo .js -->
+        <section id="seccion-workshops" class="seccion" hidden></section>
+        <section id="seccion-enrollments" class="seccion" hidden></section>
+        <section id="seccion-users" class="seccion" hidden></section>
+    </main>
+
+    <!-- Módulos ES6. Cada .js se activa cuando su dueño lo sube a develop. -->
+    <script type="module" src="js/auth.js"></script>
+    <script type="module" src="js/users.js"></script>
+    <script type="module" src="js/workshops.js"></script>
+    <script type="module" src="js/enrollments.js"></script>
+</body>
+</html>
