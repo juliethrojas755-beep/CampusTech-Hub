@@ -1,0 +1,105 @@
+// Inicio y cierre de sesión, barra superior y pestañas según el rol.
+//
+// Eventos que emite (los demás módulos los escuchan para llenar su sección):
+//  - "seccion-activada"  detail: { id, usuario }   cuando se muestra una pestaña
+//  - "sesion-cerrada"                              cuando se cierra la sesión
+
+import { post } from './api.js';
+import { guardarSesion, limpiarSesion, obtenerUsuario } from './session.js';
+import { mostrarAlerta } from './ui.js';
+
+const formularioLogin = document.getElementById('formulario-login');
+const seccionLogin = document.getElementById('seccion-login');
+const barraSuperior = document.getElementById('barra-superior');
+const pestanas = document.querySelectorAll('.pestana');
+const secciones = document.querySelectorAll('.seccion');
+
+// ---------- Inicio de sesión ----------
+
+async function iniciarSesion(evento) {
+    evento.preventDefault();
+
+    const email = document.getElementById('login-email').value.trim();
+    const password = document.getElementById('login-password').value;
+
+    try {
+        const respuesta = await post('/api/auth/login', { email, password });
+        guardarSesion(respuesta);
+        formularioLogin.reset();
+        mostrarAplicacion();
+    } catch {
+        // api.js ya mostró el mensaje exacto que envió el backend
+    }
+}
+
+// ---------- Vistas ----------
+
+function mostrarLogin() {
+    barraSuperior.hidden = true;
+    secciones.forEach((seccion) => { seccion.hidden = true; });
+    seccionLogin.hidden = false;
+}
+
+function mostrarAplicacion() {
+    const usuario = obtenerUsuario();
+    if (!usuario) {
+        mostrarLogin();
+        return;
+    }
+
+    seccionLogin.hidden = true;
+    barraSuperior.hidden = false;
+
+    document.getElementById('usuario-nombre').textContent = usuario.name;
+    const insigniaRol = document.getElementById('usuario-rol');
+    insigniaRol.textContent = usuario.role;
+    insigniaRol.className = `insignia insignia--${usuario.role.toLowerCase()}`;
+
+    // Cada pestaña declara en data-roles quién la puede ver
+    const pestanasPermitidas = [...pestanas].filter(
+        (pestana) => pestana.dataset.roles.split(',').includes(usuario.role));
+    pestanas.forEach((pestana) => { pestana.hidden = !pestanasPermitidas.includes(pestana); });
+
+    if (pestanasPermitidas.length > 0) {
+        activarSeccion(pestanasPermitidas[0].dataset.seccion);
+    }
+}
+
+function activarSeccion(idSeccion) {
+    secciones.forEach((seccion) => {
+        seccion.hidden = seccion.id !== idSeccion;
+    });
+    pestanas.forEach((pestana) => {
+        pestana.classList.toggle('pestana--activa', pestana.dataset.seccion === idSeccion);
+    });
+
+    window.dispatchEvent(new CustomEvent('seccion-activada', {
+        detail: { id: idSeccion, usuario: obtenerUsuario() },
+    }));
+}
+
+// ---------- Cierre de sesión ----------
+
+function cerrarSesion() {
+    limpiarSesion();
+    window.dispatchEvent(new CustomEvent('sesion-cerrada'));
+    mostrarLogin();
+}
+
+// ---------- Arranque ----------
+
+formularioLogin.addEventListener('submit', iniciarSesion);
+document.getElementById('boton-cerrar-sesion').addEventListener('click', cerrarSesion);
+pestanas.forEach((pestana) => {
+    pestana.addEventListener('click', () => activarSeccion(pestana.dataset.seccion));
+});
+
+// api.js emite este evento cuando el servidor responde 401 con una sesión activa
+window.addEventListener('sesion-expirada', () => {
+    window.dispatchEvent(new CustomEvent('sesion-cerrada'));
+    mostrarLogin();
+    mostrarAlerta('Tu sesión expiró. Inicia sesión de nuevo', 'aviso');
+});
+
+// Se espera a DOMContentLoaded para que los demás módulos ya estén escuchando los eventos
+document.addEventListener('DOMContentLoaded', mostrarAplicacion);
