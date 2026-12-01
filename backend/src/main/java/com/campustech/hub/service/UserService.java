@@ -8,6 +8,7 @@ import com.campustech.hub.exception.ResourceNotFoundException;
 import com.campustech.hub.model.Role;
 import com.campustech.hub.model.User;
 import com.campustech.hub.repository.UserRepository;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Sort;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -42,7 +43,13 @@ public class UserService {
                 passwordEncoder.encode(request.password()),
                 request.role());
 
-        return toResponse(userRepository.save(usuario));
+        try {
+            // saveAndFlush envía el INSERT ya, para que la restricción única se revise dentro de este método
+            return toResponse(userRepository.saveAndFlush(usuario));
+        } catch (DataIntegrityViolationException excepcion) {
+            // Otra petición registró el mismo correo entre la consulta existsByEmail y el INSERT
+            throw new BusinessRuleException("Ya existe un usuario con el correo " + email);
+        }
     }
 
     public List<UserResponse> listar(Role role) {

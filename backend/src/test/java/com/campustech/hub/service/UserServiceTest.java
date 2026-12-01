@@ -14,6 +14,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Sort;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
@@ -44,13 +45,13 @@ class UserServiceTest {
     void crear_conCorreoNuevo_guardaElUsuarioConLaContrasenaCifrada() {
         when(userRepository.existsByEmail("laura@campustech.com")).thenReturn(false);
         when(passwordEncoder.encode("Clave12345")).thenReturn("hash-bcrypt");
-        when(userRepository.save(any(User.class))).thenAnswer(invocacion -> invocacion.getArgument(0));
+        when(userRepository.saveAndFlush(any(User.class))).thenAnswer(invocacion -> invocacion.getArgument(0));
 
         UserResponse respuesta = userService.crear(
                 new UserRequest(" Laura Gómez ", " Laura@Campustech.com ", "Clave12345", Role.USER));
 
         ArgumentCaptor<User> captor = ArgumentCaptor.forClass(User.class);
-        verify(userRepository).save(captor.capture());
+        verify(userRepository).saveAndFlush(captor.capture());
         assertThat(captor.getValue().getPassword()).isEqualTo("hash-bcrypt");
         assertThat(captor.getValue().getEmail()).isEqualTo("laura@campustech.com");
         assertThat(respuesta.name()).isEqualTo("Laura Gómez");
@@ -66,7 +67,21 @@ class UserServiceTest {
                 .isInstanceOf(BusinessRuleException.class)
                 .hasMessageContaining("laura@campustech.com");
 
-        verify(userRepository, never()).save(any());
+        verify(userRepository, never()).saveAndFlush(any());
+    }
+
+    @Test
+    void crear_cuandoLaRestriccionUnicaFallaPorCarrera_lanzaBusinessRuleException() {
+        // existsByEmail dice que está libre, pero otra petición insertó el mismo correo justo antes
+        when(userRepository.existsByEmail("laura@campustech.com")).thenReturn(false);
+        when(passwordEncoder.encode("Clave12345")).thenReturn("hash-bcrypt");
+        when(userRepository.saveAndFlush(any(User.class)))
+                .thenThrow(new DataIntegrityViolationException("Duplicate entry"));
+
+        assertThatThrownBy(() -> userService.crear(
+                new UserRequest("Laura", "laura@campustech.com", "Clave12345", Role.USER)))
+                .isInstanceOf(BusinessRuleException.class)
+                .hasMessageContaining("laura@campustech.com");
     }
 
     // ---------- listar ----------
