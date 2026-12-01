@@ -1,0 +1,33 @@
+// Manejo de la sesión guardada en localStorage (token y datos del usuario).
+
+const CLAVE_TOKEN = 'token';
+const CLAVE_USUARIO = 'usuario';
+
+export function obtenerToken() {
+    return localStorage.getItem(CLAVE_TOKEN);
+}
+
+/** Devuelve { email, name, role } o null si no hay sesión. */
+export function obtenerUsuario() {
+    const texto = localStorage.getItem(CLAVE_USUARIO);
+    if (!texto) {
+        return null;
+    }
+    try {
+        return JSON.parse(texto);
+    } catch {
+        return null;
+    }
+}
+
+/** Guarda la respuesta de POST /api/auth/login. */
+export function guardarSesion(respuestaLogin) {
+    const { token, email, name, role } = respuestaLogin;
+    localStorage.setItem(CLAVE_TOKEN, token);
+    localStorage.setItem(CLAVE_USUARIO, JSON.stringify({ email, name, role }));
+}
+
+export function limpiarSesion() {
+    localStorage.removeItem(CLAVE_TOKEN);
+    localStorage.removeItem(CLAVE_USUARIO);
+}
