@@ -14,6 +14,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
+import java.util.Optional;
 
 /**
  * Lee el encabezado Authorization, valida el JWT y deja al usuario autenticado
@@ -49,12 +50,14 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     }
 
     private void autenticar(String token, HttpServletRequest request) {
-        if (!jwtService.esTokenValido(token)) {
+        // El token se lee una sola vez: si no es válido, el Optional viene vacío
+        Optional<String> email = jwtService.extraerEmailSiEsValido(token);
+        if (email.isEmpty()) {
             return;
         }
 
         try {
-            UserDetails usuario = userDetailsService.loadUserByUsername(jwtService.extraerEmail(token));
+            UserDetails usuario = userDetailsService.loadUserByUsername(email.get());
             // Una cuenta desactivada pierde el acceso aunque su token no haya vencido
             if (!usuario.isEnabled()) {
                 return;

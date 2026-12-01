@@ -18,9 +18,7 @@ class JwtServiceTest {
     void tokenValido_sePuedeValidarYDevuelveElCorreo() {
         String token = jwtService.generarToken("ana@campustech.com", Role.USER);
 
-        assertThat(jwtService.esTokenValido(token)).isTrue();
-        assertThat(jwtService.extraerEmail(token)).isEqualTo("ana@campustech.com");
-        assertThat(jwtService.extraerRol(token)).isEqualTo(Role.USER);
+        assertThat(jwtService.extraerEmailSiEsValido(token)).contains("ana@campustech.com");
     }
 
     @Test
@@ -33,7 +31,7 @@ class JwtServiceTest {
         String[] partesAdmin = tokenAdmin.split("[.]");
         String falsificado = partesUser[0] + "." + partesAdmin[1] + "." + partesUser[2];
 
-        assertThat(jwtService.esTokenValido(falsificado)).isFalse();
+        assertThat(jwtService.extraerEmailSiEsValido(falsificado)).isEmpty();
     }
 
     @Test
@@ -41,7 +39,7 @@ class JwtServiceTest {
         JwtService otroServicio = new JwtService("otro-secreto-distinto-con-mas-de-32-caracteres", UNA_HORA);
         String tokenAjeno = otroServicio.generarToken("ana@campustech.com", Role.ADMIN);
 
-        assertThat(jwtService.esTokenValido(tokenAjeno)).isFalse();
+        assertThat(jwtService.extraerEmailSiEsValido(tokenAjeno)).isEmpty();
     }
 
     @Test
@@ -50,14 +48,14 @@ class JwtServiceTest {
         JwtService servicioConTokensVencidos = new JwtService(SECRETO, -1_000L);
         String tokenVencido = servicioConTokensVencidos.generarToken("ana@campustech.com", Role.USER);
 
-        assertThat(jwtService.esTokenValido(tokenVencido)).isFalse();
+        assertThat(jwtService.extraerEmailSiEsValido(tokenVencido)).isEmpty();
     }
 
     @Test
     void tokenMalFormadoOVacio_noEsValido() {
-        assertThat(jwtService.esTokenValido("esto-no-es-un-jwt")).isFalse();
-        assertThat(jwtService.esTokenValido("")).isFalse();
-        assertThat(jwtService.esTokenValido(null)).isFalse();
+        assertThat(jwtService.extraerEmailSiEsValido("esto-no-es-un-jwt")).isEmpty();
+        assertThat(jwtService.extraerEmailSiEsValido("")).isEmpty();
+        assertThat(jwtService.extraerEmailSiEsValido(null)).isEmpty();
     }
 
     @Test

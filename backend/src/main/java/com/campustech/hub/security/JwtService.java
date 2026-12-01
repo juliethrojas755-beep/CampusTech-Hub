@@ -11,6 +11,7 @@ import org.springframework.stereotype.Service;
 import javax.crypto.SecretKey;
 import java.nio.charset.StandardCharsets;
 import java.util.Date;
+import java.util.Optional;
 
 /**
  * Genera y valida tokens JWT firmados con HS256.
@@ -42,24 +43,15 @@ public class JwtService {
     }
 
     /**
-     * Valida firma y expiración. Devuelve false si el token está mal formado,
-     * fue alterado o ya venció.
+     * Valida firma y expiración y devuelve el correo del token en una sola lectura.
+     * Queda vacío si el token está mal formado, fue alterado o ya venció.
      */
-    public boolean esTokenValido(String token) {
+    public Optional<String> extraerEmailSiEsValido(String token) {
         try {
-            leerClaims(token);
-            return true;
+            return Optional.ofNullable(leerClaims(token).getSubject());
         } catch (JwtException | IllegalArgumentException excepcion) {
-            return false;
+            return Optional.empty();
         }
-    }
-
-    public String extraerEmail(String token) {
-        return leerClaims(token).getSubject();
-    }
-
-    public Role extraerRol(String token) {
-        return Role.valueOf(leerClaims(token).get(CLAIM_ROL, String.class));
     }
 
     private Claims leerClaims(String token) {
