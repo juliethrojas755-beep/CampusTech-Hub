@@ -1,0 +1,21 @@
+# Compilación
+target/
+build/
+*.class
+*.log
+
+# IDEs
+.idea/
+.vscode/
+*.iml
+.classpath
+.project
+.settings/
+
+# Sistema operativo
+.DS_Store
+Thumbs.db
+
+# Secretos locales (se sube solo el .env.example)
+.env
+*.env.local
