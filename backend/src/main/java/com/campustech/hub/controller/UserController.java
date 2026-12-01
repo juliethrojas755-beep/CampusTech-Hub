@@ -1,5 +1,6 @@
 package com.campustech.hub.controller;
 
+import com.campustech.hub.dto.ChangePasswordRequest;
 import com.campustech.hub.dto.UserActiveRequest;
 import com.campustech.hub.dto.UserRequest;
 import com.campustech.hub.dto.UserResponse;
@@ -60,6 +61,32 @@ public class UserController {
     })
     public ResponseEntity<List<UserResponse>> listar(@RequestParam(required = false) Role role) {
         return ResponseEntity.ok(userService.listar(role));
+    }
+
+    @GetMapping("/me")
+    @Operation(summary = "Ver mi perfil",
+            description = "Devuelve los datos del usuario dueño del token. Disponible para USER y ADMIN")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Perfil del usuario autenticado"),
+            @ApiResponse(responseCode = "401", description = "Token ausente o inválido")
+    })
+    public ResponseEntity<UserResponse> obtenerPerfil(Authentication autenticacion) {
+        return ResponseEntity.ok(userService.obtenerPerfil(autenticacion.getName()));
+    }
+
+    @PatchMapping("/me/password")
+    @Operation(summary = "Cambiar mi contraseña",
+            description = "Pide la contraseña actual y la nueva (mínimo 8 caracteres). Disponible para USER y ADMIN")
+    @ApiResponses({
+            @ApiResponse(responseCode = "204", description = "Contraseña actualizada"),
+            @ApiResponse(responseCode = "400", description = "Datos inválidos"),
+            @ApiResponse(responseCode = "401", description = "Token ausente o inválido"),
+            @ApiResponse(responseCode = "409", description = "La contraseña actual no es correcta o la nueva es igual")
+    })
+    public ResponseEntity<Void> cambiarPassword(@Valid @RequestBody ChangePasswordRequest request,
+                                                Authentication autenticacion) {
+        userService.cambiarPassword(autenticacion.getName(), request);
+        return ResponseEntity.noContent().build();
     }
 
     @PatchMapping("/{id}/active")
