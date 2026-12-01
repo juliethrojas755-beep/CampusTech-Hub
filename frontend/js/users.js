@@ -98,7 +98,7 @@ function dibujarTabla(usuarios) {
         <tr>
             <td data-label="Nombre">${escaparHtml(usuario.name)}</td>
             <td data-label="Correo">${escaparHtml(usuario.email)}</td>
-            <td data-label="Rol"><span class="insignia insignia--${usuario.role.toLowerCase()}">${usuario.role}</span></td>
+            <td data-label="Rol"><span class="insignia insignia--${escaparHtml(usuario.role.toLowerCase())}">${escaparHtml(usuario.role)}</span></td>
             <td data-label="Estado">
                 <span class="insignia insignia--${usuario.active ? 'activo' : 'inactivo'}">
                     ${usuario.active ? 'Activo' : 'Inactivo'}
@@ -107,7 +107,7 @@ function dibujarTabla(usuarios) {
             <td data-label="Acción">
                 <button type="button"
                         class="boton boton--pequeno ${usuario.active ? 'boton--peligro' : ''}"
-                        data-id="${usuario.id}"
+                        data-id="${escaparHtml(usuario.id)}"
                         data-activar="${!usuario.active}">
                     ${usuario.active ? 'Desactivar' : 'Activar'}
                 </button>
