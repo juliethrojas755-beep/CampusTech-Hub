@@ -28,6 +28,14 @@ mvn spring-boot:run
 
 La API queda en `http://localhost:8080`.
 
+### Con IntelliJ IDEA
+
+1. `File > Open` y elegir `backend/pom.xml` (o la carpeta `backend`) → *Open as Project*. Maven descarga las dependencias.
+2. Instalar/activar el plugin **Lombok** y marcar `Settings > Build > Compiler > Annotation Processors > Enable annotation processing`.
+3. Usar **JDK 21** (`File > Project Structure > Project SDK`).
+4. Crear `backend/.env` a partir de `backend/.env.example` (la aplicación lo encuentra tanto si IntelliJ ejecuta desde la raíz como desde `backend/`).
+5. Ejecutar la clase `CampusTechHubApplication`.
+
 ## Seguridad y credenciales
 
 - **Autenticación:** JWT firmado (HS256) que se obtiene en `POST /api/auth/login` y se envía en el
