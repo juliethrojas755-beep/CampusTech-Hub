@@ -1,0 +1,30 @@
+{
+  "properties": [
+    {
+      "name": "app.jwt.secret",
+      "type": "java.lang.String",
+      "description": "Secreto para firmar los tokens JWT (HS256). Mínimo 32 caracteres."
+    },
+    {
+      "name": "app.jwt.expiration-ms",
+      "type": "java.lang.Long",
+      "description": "Duración del token JWT en milisegundos.",
+      "defaultValue": 86400000
+    },
+    {
+      "name": "app.admin.name",
+      "type": "java.lang.String",
+      "description": "Nombre del administrador inicial que crea DataInitializer."
+    },
+    {
+      "name": "app.admin.email",
+      "type": "java.lang.String",
+      "description": "Correo del administrador inicial que crea DataInitializer."
+    },
+    {
+      "name": "app.admin.password",
+      "type": "java.lang.String",
+      "description": "Contraseña del administrador inicial (se guarda cifrada con BCrypt)."
+    }
+  ]
+}
