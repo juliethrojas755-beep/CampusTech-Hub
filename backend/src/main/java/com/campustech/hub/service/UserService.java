@@ -3,11 +3,16 @@ package com.campustech.hub.service;
 import com.campustech.hub.dto.UserRequest;
 import com.campustech.hub.dto.UserResponse;
 import com.campustech.hub.exception.BusinessRuleException;
+import com.campustech.hub.exception.ResourceNotFoundException;
+import com.campustech.hub.model.Role;
 import com.campustech.hub.model.User;
 import com.campustech.hub.repository.UserRepository;
+import org.springframework.data.domain.Sort;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
 
 @Service
 @Transactional(readOnly = true)
@@ -36,6 +41,35 @@ public class UserService {
                 request.role());
 
         return toResponse(userRepository.save(usuario));
+    }
+
+    public List<UserResponse> listar(Role role) {
+        Sort orden = Sort.by("id");
+        List<User> usuarios = role == null
+                ? userRepository.findAll(orden)
+                : userRepository.findByRole(role, orden);
+
+        return usuarios.stream()
+                .map(this::toResponse)
+                .toList();
+    }
+
+    @Transactional
+    public UserResponse cambiarEstadoActivo(Long id, boolean active, String emailAdministrador) {
+        User usuario = userRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("No existe un usuario con ID " + id));
+
+        // Evita que el único administrador se bloquee a sí mismo
+        if (!active && usuario.getEmail().equals(emailAdministrador)) {
+            throw new BusinessRuleException("No puedes desactivar tu propia cuenta");
+        }
+
+        if (active) {
+            usuario.activar();
+        } else {
+            usuario.desactivar();
+        }
+        return toResponse(usuario);
     }
 
     private UserResponse toResponse(User usuario) {
