@@ -13,6 +13,8 @@ import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import java.util.Locale;
+
 @Service
 public class AuthService {
 
@@ -35,7 +37,7 @@ public class AuthService {
     }
 
     public LoginResponse iniciarSesion(LoginRequest request) {
-        String email = request.email().strip().toLowerCase();
+        String email = request.email().strip().toLowerCase(Locale.ROOT);
 
         try {
             authenticationManager.authenticate(

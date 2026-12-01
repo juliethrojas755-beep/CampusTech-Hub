@@ -10,6 +10,8 @@ import org.springframework.boot.CommandLineRunner;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
+import java.util.Locale;
+
 /**
  * Crea el administrador inicial al arrancar si todavía no existe.
  * Es la única forma de tener un usuario sin pasar por POST /api/users.
@@ -39,7 +41,7 @@ public class DataInitializer implements CommandLineRunner {
 
     @Override
     public void run(String... args) {
-        String email = adminEmail.strip().toLowerCase();
+        String email = adminEmail.strip().toLowerCase(Locale.ROOT);
 
         if (userRepository.existsByEmail(email)) {
             return;

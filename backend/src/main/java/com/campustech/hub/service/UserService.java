@@ -14,6 +14,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Locale;
 
 @Service
 @Transactional(readOnly = true)
@@ -29,7 +30,7 @@ public class UserService {
 
     @Transactional
     public UserResponse crear(UserRequest request) {
-        String email = request.email().strip().toLowerCase();
+        String email = request.email().strip().toLowerCase(Locale.ROOT);
 
         if (userRepository.existsByEmail(email)) {
             throw new BusinessRuleException("Ya existe un usuario con el correo " + email);
