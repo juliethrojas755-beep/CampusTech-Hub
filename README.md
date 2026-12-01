@@ -28,6 +28,31 @@ mvn spring-boot:run
 
 La API queda en `http://localhost:8080`.
 
+## Seguridad y credenciales
+
+- **Autenticación:** JWT firmado (HS256) que se obtiene en `POST /api/auth/login` y se envía en el
+  encabezado `Authorization: Bearer <token>`. La API no guarda sesión (STATELESS).
+- **No hay registro público.** Solo un `ADMIN` autenticado puede crear cuentas con `POST /api/users`.
+  Un `USER` que lo intente recibe `403`.
+- **Contraseñas** guardadas con BCrypt. Una cuenta desactivada recibe `401` al iniciar sesión y pierde
+  el acceso aunque su token no haya vencido.
+- **Credenciales fuera del código:** `application.properties` lee variables de entorno
+  (`DB_URL`, `DB_USER`, `DB_PASSWORD`, `JWT_SECRET`, `JWT_EXPIRATION_MS`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`)
+  desde el sistema o desde `backend/.env` (ignorado por git). La plantilla está en
+  `backend/.env.example` y `backend/src/main/resources/application-example.properties`.
+- **Errores 401 y 403** usan el mismo JSON que el resto de la API (`timestamp, status, error, message, path`).
+
+### Administrador inicial
+
+Al arrancar con la base vacía se crea automáticamente un `ADMIN` con los valores de `ADMIN_EMAIL` y
+`ADMIN_PASSWORD`. Con la plantilla de ejemplo son:
+
+| Correo | Contraseña |
+|---|---|
+| `admin@campustech.com` | `Admin12345*` |
+
+Cámbiala en tu `.env` y no uses estos valores fuera de pruebas.
+
 ## Cómo abrir el frontend
 
 Abrir `frontend/index.html` con la extensión Live Server de VS Code (`http://127.0.0.1:5500`).
