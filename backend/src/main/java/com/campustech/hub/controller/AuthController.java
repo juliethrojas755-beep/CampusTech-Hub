@@ -26,7 +26,7 @@ public class AuthController {
     }
 
     @PostMapping("/login")
-    @SecurityRequirements
+    @SecurityRequirements // endpoint público: Swagger no pide token aquí
     @Operation(summary = "Iniciar sesión",
             description = "Valida las credenciales y devuelve un token JWT con los datos del usuario")
     @ApiResponses({

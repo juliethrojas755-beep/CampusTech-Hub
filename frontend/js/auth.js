@@ -1,3 +1,8 @@
+// Inicio y cierre de sesión, barra superior y pestañas según el rol.
+//
+// Eventos que emite (los demás módulos los escuchan para llenar su sección):
+//  - "seccion-activada"  detail: { id, usuario }   cuando se muestra una pestaña
+//  - "sesion-cerrada"                              cuando se cierra la sesión
 
 import { post } from './api.js';
 import { guardarSesion, limpiarSesion, milisegundosRestantes, obtenerUsuario, tokenVencido } from './session.js';

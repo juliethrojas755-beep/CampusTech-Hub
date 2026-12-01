@@ -51,6 +51,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
         try {
             UserDetails usuario = userDetailsService.loadUserByUsername(email.get());
+            // Una cuenta desactivada pierde el acceso aunque su token no haya vencido
             if (!usuario.isEnabled()) {
                 return;
             }
@@ -60,6 +61,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             autenticacion.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
             SecurityContextHolder.getContext().setAuthentication(autenticacion);
         } catch (UsernameNotFoundException excepcion) {
+            // El usuario del token ya no existe: se deja sin autenticar
         }
     }
 }

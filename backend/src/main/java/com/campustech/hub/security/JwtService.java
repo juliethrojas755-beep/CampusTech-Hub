@@ -22,6 +22,7 @@ public class JwtService {
 
     public JwtService(@Value("${app.jwt.secret}") String secreto,
                       @Value("${app.jwt.expiration-ms}") long expiracionEnMilisegundos) {
+        // Falla al arrancar si el secreto tiene menos de 32 caracteres
         this.clave = Keys.hmacShaKeyFor(secreto.getBytes(StandardCharsets.UTF_8));
         this.expiracionEnMilisegundos = expiracionEnMilisegundos;
     }

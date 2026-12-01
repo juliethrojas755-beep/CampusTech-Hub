@@ -49,6 +49,7 @@ public class DataInitializer implements CommandLineRunner {
                 Role.ADMIN);
         userRepository.save(administrador);
 
+        // Nunca se registra la contraseña
         registro.info("Administrador inicial creado con el correo {}", email);
     }
 }

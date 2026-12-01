@@ -1,3 +1,9 @@
+// Cliente HTTP centralizado: todos los módulos usan SOLO estas funciones para llamar a la API.
+//
+// Importante para quien use este archivo:
+//  - request() ya muestra una alerta visual con el mensaje del servidor cuando algo falla,
+//    así que en los módulos basta con un try/catch que detenga el flujo (no repetir la alerta).
+//  - Ante un 401 con sesión iniciada, limpia la sesión y avisa con el evento "sesion-expirada".
 
 import { obtenerToken, limpiarSesion, tokenVencido } from './session.js';
 import { mostrarAlerta } from './ui.js';
