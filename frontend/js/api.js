@@ -5,7 +5,7 @@
 //    así que en los módulos basta con un try/catch que detenga el flujo (no repetir la alerta).
 //  - Ante un 401 con sesión iniciada, limpia la sesión y avisa con el evento "sesion-expirada".
 
-import { obtenerToken, limpiarSesion } from './session.js';
+import { obtenerToken, limpiarSesion, tokenVencido } from './session.js';
 import { mostrarAlerta } from './ui.js';
 
 export const URL_BASE = 'http://localhost:8080';
@@ -22,6 +22,14 @@ export class ErrorApi extends Error {
 export async function request(method, url, body) {
     const cabeceras = { 'Content-Type': 'application/json' };
     const token = obtenerToken();
+
+    // Si el token ya venció ni siquiera se llama a la API: se cierra la sesión directamente
+    if (token && tokenVencido(token)) {
+        limpiarSesion();
+        window.dispatchEvent(new CustomEvent('sesion-expirada'));
+        throw new ErrorApi(401, 'Tu sesión expiró. Inicia sesión de nuevo');
+    }
+
     if (token) {
         cabeceras.Authorization = `Bearer ${token}`;
     }

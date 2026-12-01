@@ -5,7 +5,7 @@
 //  - "sesion-cerrada"                              cuando se cierra la sesión
 
 import { post } from './api.js';
-import { guardarSesion, limpiarSesion, obtenerUsuario } from './session.js';
+import { guardarSesion, limpiarSesion, milisegundosRestantes, obtenerUsuario, tokenVencido } from './session.js';
 import { mostrarAlerta } from './ui.js';
 
 const formularioLogin = document.getElementById('formulario-login');
@@ -47,6 +47,15 @@ function mostrarAplicacion() {
         return;
     }
 
+    // Una sesión guardada puede haber vencido mientras el navegador estaba cerrado
+    if (tokenVencido()) {
+        limpiarSesion();
+        mostrarLogin();
+        mostrarAlerta('Tu sesión expiró. Inicia sesión de nuevo', 'aviso');
+        return;
+    }
+    programarCierrePorExpiracion();
+
     seccionLogin.hidden = true;
     barraSuperior.hidden = false;
 
@@ -78,9 +87,25 @@ function activarSeccion(idSeccion) {
     }));
 }
 
+// ---------- Expiración de la sesión ----------
+
+let temporizadorExpiracion = null;
+
+// Cierra la sesión sola cuando el token venza, aunque el usuario no haga nada
+function programarCierrePorExpiracion() {
+    clearTimeout(temporizadorExpiracion);
+    // setTimeout falla con valores mayores a ~24,8 días, por eso se limita
+    const espera = Math.min(milisegundosRestantes(), 2_000_000_000);
+    temporizadorExpiracion = setTimeout(() => {
+        limpiarSesion();
+        window.dispatchEvent(new CustomEvent('sesion-expirada'));
+    }, espera);
+}
+
 // ---------- Cierre de sesión ----------
 
 function cerrarSesion() {
+    clearTimeout(temporizadorExpiracion);
     limpiarSesion();
     window.dispatchEvent(new CustomEvent('sesion-cerrada'));
     mostrarLogin();
