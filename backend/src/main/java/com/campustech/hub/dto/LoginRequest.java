@@ -12,7 +12,7 @@ public record LoginRequest(
         String email,
 
         @NotBlank(message = "La contraseña es obligatoria")
-        @Size(max = 100, message = "La contraseña no puede superar 100 caracteres")
+        @Size(max = 72, message = "La contraseña no puede superar 72 caracteres")
         String password
 ) {
 }

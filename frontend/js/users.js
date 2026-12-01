@@ -22,8 +22,8 @@ function dibujarVista() {
             </div>
 
             <div class="campo">
-                <label for="usuario-password-nuevo">Contraseña (mínimo 8 caracteres)</label>
-                <input type="password" id="usuario-password-nuevo" minlength="8" maxlength="100"
+                <label for="usuario-password-nuevo">Contraseña (entre 8 y 72 caracteres)</label>
+                <input type="password" id="usuario-password-nuevo" minlength="8" maxlength="72"
                        autocomplete="new-password" required>
             </div>
 
