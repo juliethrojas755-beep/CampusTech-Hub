@@ -8,13 +8,8 @@ import io.swagger.v3.oas.models.security.SecurityScheme;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
-/**
- * Configura Swagger con el esquema Bearer JWT global: el botón "Authorize"
- * permite pegar el token y probar los endpoints protegidos.
- */
 @Configuration
 public class OpenApiConfig {
-
     private static final String ESQUEMA_BEARER = "bearerAuth";
 
     @Bean

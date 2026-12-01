@@ -15,13 +15,8 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.util.List;
 
-/**
- * Beans de autenticación: codificador de contraseñas, carga de usuarios,
- * proveedor de autenticación y administrador de autenticación.
- */
 @Configuration
 public class ApplicationConfig {
-
     @Bean
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
@@ -33,9 +28,7 @@ public class ApplicationConfig {
                 .map(usuario -> org.springframework.security.core.userdetails.User
                         .withUsername(usuario.getEmail())
                         .password(usuario.getPassword())
-                        // El prefijo ROLE_ permite usar hasRole("ADMIN") en las rutas
                         .authorities(List.of(new SimpleGrantedAuthority("ROLE_" + usuario.getRole().name())))
-                        // Una cuenta inactiva no puede iniciar sesión
                         .disabled(!usuario.isActive())
                         .build())
                 .orElseThrow(() -> new UsernameNotFoundException("Usuario no encontrado"));

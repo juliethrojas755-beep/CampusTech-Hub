@@ -19,7 +19,6 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/auth")
 @Tag(name = "Autenticación", description = "Inicio de sesión con correo y contraseña")
 public class AuthController {
-
     private final AuthService authService;
 
     public AuthController(AuthService authService) {
@@ -27,7 +26,7 @@ public class AuthController {
     }
 
     @PostMapping("/login")
-    @SecurityRequirements // endpoint público: Swagger no pide token aquí
+    @SecurityRequirements
     @Operation(summary = "Iniciar sesión",
             description = "Valida las credenciales y devuelve un token JWT con los datos del usuario")
     @ApiResponses({

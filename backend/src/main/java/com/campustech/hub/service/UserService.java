@@ -20,7 +20,6 @@ import java.util.Locale;
 @Service
 @Transactional(readOnly = true)
 public class UserService {
-
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
 
@@ -44,10 +43,8 @@ public class UserService {
                 request.role());
 
         try {
-            // saveAndFlush envía el INSERT ya, para que la restricción única se revise dentro de este método
             return toResponse(userRepository.saveAndFlush(usuario));
         } catch (DataIntegrityViolationException excepcion) {
-            // Otra petición registró el mismo correo entre la consulta existsByEmail y el INSERT
             throw new BusinessRuleException("Ya existe un usuario con el correo " + email);
         }
     }
@@ -68,7 +65,6 @@ public class UserService {
         User usuario = userRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("No existe un usuario con ID " + id));
 
-        // Evita que el único administrador se bloquee a sí mismo
         if (!active && usuario.getEmail().equals(emailAdministrador)) {
             throw new BusinessRuleException("No puedes desactivar tu propia cuenta");
         }

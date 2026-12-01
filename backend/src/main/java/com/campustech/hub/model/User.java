@@ -19,7 +19,6 @@ import java.time.LocalDateTime;
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class User {
-
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -30,7 +29,6 @@ public class User {
     @Column(nullable = false, unique = true, length = 150)
     private String email;
 
-    // Siempre guarda el hash BCrypt, nunca la contraseña en texto plano
     @Column(nullable = false, length = 100)
     private String password;
 

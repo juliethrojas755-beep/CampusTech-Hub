@@ -4,7 +4,6 @@ import com.campustech.hub.model.Role;
 
 import java.time.LocalDateTime;
 
-// Nunca incluye la contraseña, ni siquiera el hash
 public record UserResponse(
         Long id,
         String name,

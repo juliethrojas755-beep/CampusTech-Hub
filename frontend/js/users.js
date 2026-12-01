@@ -1,4 +1,3 @@
-// Módulo de Gestión de Usuarios (solo ADMIN): registro de usuarios y tabla con activar/desactivar.
 
 import { get, patch, post } from './api.js';
 import { escaparHtml, mostrarAlerta } from './ui.js';
@@ -71,11 +70,9 @@ async function registrarUsuario(evento) {
         formulario.reset();
         cargarUsuarios();
     } catch {
-        // api.js ya mostró el mensaje del servidor (por ejemplo, correo duplicado)
     }
 }
 
-// Número de la última consulta lanzada: sirve para descartar respuestas viejas
 let ultimaConsulta = 0;
 
 async function cargarUsuarios() {
@@ -85,12 +82,10 @@ async function cargarUsuarios() {
 
     try {
         const usuarios = await get(url);
-        // Si el usuario cambió el filtro mientras esperaba, esta respuesta ya no es la actual
         if (numeroConsulta === ultimaConsulta) {
             dibujarTabla(usuarios);
         }
     } catch {
-        // api.js ya mostró el error
     }
 }
 
@@ -145,7 +140,6 @@ async function cambiarEstado(idUsuario, activar) {
             'exito');
         cargarUsuarios();
     } catch {
-        // api.js ya mostró el mensaje (por ejemplo, no puedes desactivar tu propia cuenta)
     }
 }
 
@@ -156,6 +150,6 @@ window.addEventListener('seccion-activada', (evento) => {
 });
 
 window.addEventListener('sesion-cerrada', () => {
-    ultimaConsulta++; // descarta cualquier consulta que siga en vuelo
+    ultimaConsulta++;
     seccionUsuarios.innerHTML = '';
 });

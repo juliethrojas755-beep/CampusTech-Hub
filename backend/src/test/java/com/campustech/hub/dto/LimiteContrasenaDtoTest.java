@@ -13,12 +13,7 @@ import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * BCrypt solo procesa los primeros 72 bytes de la contraseña. Estas pruebas demuestran
- * que los DTO rechazan (400) las contraseñas más largas antes de llegar al cifrado.
- */
 class LimiteContrasenaDtoTest {
-
     private static final String CLAVE_DE_72 = "a".repeat(72);
     private static final String CLAVE_DE_73 = "a".repeat(73);
 

@@ -8,7 +8,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class JwtServiceTest {
-
     private static final String SECRETO = "secreto-de-pruebas-con-mas-de-32-caracteres-ok";
     private static final long UNA_HORA = 3_600_000L;
 
@@ -26,7 +25,6 @@ class JwtServiceTest {
         String tokenUser = jwtService.generarToken("ana@campustech.com", Role.USER);
         String tokenAdmin = jwtService.generarToken("ana@campustech.com", Role.ADMIN);
 
-        // Se cambia el contenido (rol) conservando la firma original: la firma ya no coincide
         String[] partesUser = tokenUser.split("[.]");
         String[] partesAdmin = tokenAdmin.split("[.]");
         String falsificado = partesUser[0] + "." + partesAdmin[1] + "." + partesUser[2];
@@ -44,7 +42,6 @@ class JwtServiceTest {
 
     @Test
     void tokenVencido_noEsValido() {
-        // Expiración negativa: el token nace ya vencido
         JwtService servicioConTokensVencidos = new JwtService(SECRETO, -1_000L);
         String tokenVencido = servicioConTokensVencidos.generarToken("ana@campustech.com", Role.USER);
 

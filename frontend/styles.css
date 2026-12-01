@@ -1,11 +1,4 @@
-/* =====================================================================
-   CampusTech Hub — estilos con CSS puro (sin frameworks)
-   Tema oscuro tipo plataforma de código: azul / violeta / cian.
-   Secciones: variables · base · fondo · barra · botones · formularios ·
-   tarjetas · tablas · insignias · alertas · modal · login · responsive
-   ===================================================================== */
 
-/* ===== Variables ===== */
 :root {
     color-scheme: dark;
 
@@ -17,7 +10,7 @@
     --borde-fuerte: rgba(255, 255, 255, 0.2);
 
     --texto: #e8edf7;
-    --texto-suave: #a3afc7;      /* contraste > 7:1 sobre el fondo */
+    --texto-suave: #a3afc7;
 
     --azul: #60a5fa;
     --violeta: #a78bfa;
@@ -41,7 +34,6 @@
     --transicion: 180ms cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-/* ===== Base ===== */
 *, *::before, *::after { box-sizing: border-box; }
 
 html { scroll-behavior: smooth; }
@@ -75,14 +67,12 @@ a { color: var(--azul); }
 
 ::selection { background: rgba(124, 58, 237, 0.5); }
 
-/* Foco visible para quien navega con teclado */
 :focus-visible {
     outline: 2px solid var(--cian);
     outline-offset: 3px;
     border-radius: 6px;
 }
 
-/* ===== Fondo: aurora animada (solo CSS) ===== */
 body::before,
 body::after {
     content: "";
@@ -100,7 +90,6 @@ body::before {
     animation: aurora 22s ease-in-out infinite alternate;
 }
 
-/* Rejilla tenue tipo "papel de ingeniería" */
 body::after {
     background-image:
         linear-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px),
@@ -120,7 +109,6 @@ body::after {
     padding: 1.5rem 1.25rem 4rem;
 }
 
-/* Entrada suave de cada sección al mostrarse */
 .seccion:not([hidden]) { animation: entrada 480ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
 
 @keyframes entrada {
@@ -128,7 +116,6 @@ body::after {
     to   { opacity: 1; transform: none; }
 }
 
-/* ===== Barra superior (flotante, con vidrio) ===== */
 .barra-superior {
     position: sticky;
     top: 0.75rem;
@@ -223,7 +210,6 @@ body::after {
 .usuario-datos { display: flex; flex-direction: column; align-items: flex-start; gap: 0.1rem; line-height: 1.2; }
 .usuario-datos__nombre { font-weight: 600; font-size: 0.92rem; }
 
-/* ===== Botones ===== */
 .boton {
     display: inline-flex;
     align-items: center;
@@ -273,7 +259,6 @@ body::after {
 .boton--pequeno { min-height: 36px; padding: 0.3rem 0.85rem; font-size: 0.88rem; }
 .boton--bloque { width: 100%; }
 
-/* ===== Tarjetas ===== */
 .tarjeta {
     position: relative;
     padding: 1.5rem;
@@ -286,7 +271,6 @@ body::after {
     transition: transform var(--transicion), border-color var(--transicion), box-shadow var(--transicion);
 }
 
-/* Borde con brillo degradado al pasar el cursor por tarjetas del catálogo */
 .tarjetas > .tarjeta:hover {
     transform: translateY(-4px);
     border-color: rgba(167, 139, 250, 0.5);
@@ -299,7 +283,6 @@ body::after {
     gap: 1.1rem;
 }
 
-/* Entrada escalonada de las tarjetas */
 .tarjetas > * { animation: entrada 480ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
 .tarjetas > *:nth-child(2) { animation-delay: 60ms; }
 .tarjetas > *:nth-child(3) { animation-delay: 120ms; }
@@ -307,7 +290,6 @@ body::after {
 .tarjetas > *:nth-child(5) { animation-delay: 240ms; }
 .tarjetas > *:nth-child(n+6) { animation-delay: 300ms; }
 
-/* Barra de cupos (para el catálogo): <div class="progreso"><div class="progreso__relleno" style="width:35%"></div></div> */
 .progreso {
     height: 8px;
     border-radius: 999px;
@@ -322,7 +304,6 @@ body::after {
     transition: width 600ms cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
-/* Mensaje cuando no hay datos */
 .estado-vacio {
     padding: 2.5rem 1rem;
     text-align: center;
@@ -331,7 +312,6 @@ body::after {
     border-radius: var(--radio);
 }
 
-/* ===== Formularios ===== */
 .formulario { display: flex; flex-direction: column; gap: 0.4rem; }
 
 .formulario label {
@@ -377,7 +357,6 @@ select:focus {
 
 .formulario button[type="submit"] { margin-top: 1rem; }
 
-/* Recuadro con la cuenta de prueba en el login */
 .credenciales-prueba {
     display: flex;
     flex-direction: column;
@@ -405,7 +384,6 @@ select:focus {
 
 .credenciales-prueba button { margin-top: 0.4rem; }
 
-/* Formulario en dos columnas (escritorio): cada campo va dentro de <div class="campo"> */
 .formulario--rejilla {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -420,7 +398,6 @@ select:focus {
 
 .nota-formulario { margin: 0.9rem 0 0; font-size: 0.82rem; color: var(--texto-suave); text-align: center; }
 
-/* ===== Tablas ===== */
 .tabla {
     width: 100%;
     border-collapse: separate;
@@ -448,7 +425,6 @@ select:focus {
 .tabla tbody tr:hover { background: var(--superficie-fuerte); }
 .tabla tbody tr:last-child td { border-bottom: none; }
 
-/* ===== Insignias (roles, estados de taller y de cuenta) ===== */
 .insignia {
     display: inline-flex;
     align-items: center;
@@ -482,7 +458,6 @@ select:focus {
 .insignia--activo     { color: #a7f3d0; background: rgba(52, 211, 153, 0.15); border-color: rgba(52, 211, 153, 0.4); }
 .insignia--inactivo   { color: #fecaca; background: rgba(248, 113, 113, 0.15); border-color: rgba(248, 113, 113, 0.4); }
 
-/* "En curso" late suavemente para indicar actividad */
 .insignia--en_curso::before { animation: latido 1.6s ease-in-out infinite; }
 
 @keyframes latido {
@@ -509,7 +484,6 @@ select:focus {
     color: transparent;
 }
 
-/* ===== Alertas (toasts) ===== */
 .contenedor-alertas {
     position: fixed;
     top: 1rem;
@@ -540,7 +514,6 @@ select:focus {
     animation: alerta-entrada 320ms cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
 }
 
-/* Icono dibujado con CSS (sin emojis) */
 .alerta::before {
     content: "i";
     display: grid;
@@ -555,7 +528,6 @@ select:focus {
     font-size: 0.8rem;
 }
 
-/* Barra de tiempo: coincide con los 5 segundos de ui.js */
 .alerta::after {
     content: "";
     position: absolute;
@@ -583,7 +555,6 @@ select:focus {
 
 @keyframes alerta-tiempo { to { transform: scaleX(0); } }
 
-/* ===== Modal ===== */
 .modal-fondo {
     position: fixed;
     inset: 0;
@@ -617,7 +588,6 @@ select:focus {
     to   { opacity: 1; transform: none; }
 }
 
-/* ===== Utilidades ===== */
 .barra-acciones {
     display: flex;
     flex-wrap: wrap;
@@ -630,7 +600,6 @@ select:focus {
 .texto-suave { color: var(--texto-suave); }
 .espaciado { margin-bottom: 1.75rem; }
 
-/* ===== Pantalla de login ===== */
 .seccion--login { padding-top: clamp(1rem, 6vh, 4rem); }
 
 .login {
@@ -655,7 +624,6 @@ select:focus {
     box-shadow: var(--sombra), 0 0 80px -30px rgba(124, 58, 237, 0.7);
 }
 
-/* Ventana de código decorativa */
 .ventana-codigo {
     max-width: 440px;
     overflow: hidden;
@@ -695,7 +663,6 @@ select:focus {
 .c-fn    { color: #67e8f9; }
 .c-texto { color: #86efac; }
 
-/* ===== Responsive ===== */
 @media (max-width: 900px) {
     .login { grid-template-columns: 1fr; }
     .ventana-codigo { display: none; }
@@ -715,7 +682,6 @@ select:focus {
     .formulario--rejilla > button[type="submit"] { justify-self: stretch; }
     .barra-acciones select { max-width: 100%; }
 
-    /* La tabla se convierte en tarjetas apiladas; cada celda usa su data-label */
     .tabla, .tabla thead, .tabla tbody, .tabla tr, .tabla td { display: block; width: 100%; }
     .tabla thead { position: absolute; left: -9999px; }
     .tabla { background: none; border: none; box-shadow: none; }
@@ -744,12 +710,10 @@ select:focus {
     }
 }
 
-/* Pantallas táctiles: objetivos de al menos 44px */
 @media (pointer: coarse) {
     .boton--pequeno, .pestana { min-height: 44px; }
 }
 
-/* Respeta a quien pide menos movimiento */
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after {
         animation-duration: 0.001ms !important;

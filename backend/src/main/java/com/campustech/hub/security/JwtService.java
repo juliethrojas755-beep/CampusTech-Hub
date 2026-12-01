@@ -13,12 +13,8 @@ import java.nio.charset.StandardCharsets;
 import java.util.Date;
 import java.util.Optional;
 
-/**
- * Genera y valida tokens JWT firmados con HS256.
- */
 @Service
 public class JwtService {
-
     private static final String CLAIM_ROL = "role";
 
     private final SecretKey clave;
@@ -26,7 +22,6 @@ public class JwtService {
 
     public JwtService(@Value("${app.jwt.secret}") String secreto,
                       @Value("${app.jwt.expiration-ms}") long expiracionEnMilisegundos) {
-        // Falla al arrancar si el secreto tiene menos de 32 caracteres
         this.clave = Keys.hmacShaKeyFor(secreto.getBytes(StandardCharsets.UTF_8));
         this.expiracionEnMilisegundos = expiracionEnMilisegundos;
     }
@@ -42,10 +37,6 @@ public class JwtService {
                 .compact();
     }
 
-    /**
-     * Valida firma y expiración y devuelve el correo del token en una sola lectura.
-     * Queda vacío si el token está mal formado, fue alterado o ya venció.
-     */
     public Optional<String> extraerEmailSiEsValido(String token) {
         try {
             return Optional.ofNullable(leerClaims(token).getSubject());

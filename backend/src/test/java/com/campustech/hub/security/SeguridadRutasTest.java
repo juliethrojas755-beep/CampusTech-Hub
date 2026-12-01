@@ -19,13 +19,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/**
- * Prueba la cadena de seguridad completa (filtro JWT + reglas por rol) contra una base H2 en memoria.
- */
 @SpringBootTest
 @AutoConfigureMockMvc
 class SeguridadRutasTest {
-
     private static final String JSON_USUARIO_NUEVO = """
             {"name":"Nuevo","email":"%s","password":"Clave12345","role":"USER"}
             """;
@@ -128,8 +124,6 @@ class SeguridadRutasTest {
         mockMvc.perform(get("/api/ruta-que-no-existe").header("Authorization", "Bearer " + token))
                 .andExpect(status().isForbidden());
     }
-
-    // ---------- Apoyo ----------
 
     private String tokenDeUsuarioNuevo(Role rol, boolean activo) {
         User usuario = new User("Usuario de prueba", correoUnico(), passwordEncoder.encode("Clave12345"), rol);

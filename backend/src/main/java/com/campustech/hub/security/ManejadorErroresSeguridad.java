@@ -17,21 +17,14 @@ import java.time.temporal.ChronoUnit;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-/**
- * Responde los errores de seguridad que ocurren en los filtros, antes de llegar
- * a los controladores (por eso no los atrapa el @RestControllerAdvice).
- * Usa el mismo formato JSON de error del resto de la API.
- */
 @Component
 public class ManejadorErroresSeguridad implements AuthenticationEntryPoint, AccessDeniedHandler {
-
     private final ObjectMapper objectMapper;
 
     public ManejadorErroresSeguridad(ObjectMapper objectMapper) {
         this.objectMapper = objectMapper;
     }
 
-    // 401: no hay token o es inválido/vencido
     @Override
     public void commence(HttpServletRequest request,
                          HttpServletResponse response,
@@ -40,7 +33,6 @@ public class ManejadorErroresSeguridad implements AuthenticationEntryPoint, Acce
                 "Debes iniciar sesión con un token válido");
     }
 
-    // 403: el usuario está autenticado pero su rol no alcanza
     @Override
     public void handle(HttpServletRequest request,
                        HttpServletResponse response,

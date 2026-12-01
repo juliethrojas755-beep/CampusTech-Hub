@@ -12,13 +12,8 @@ import org.springframework.stereotype.Component;
 
 import java.util.Locale;
 
-/**
- * Crea el administrador inicial al arrancar si todavía no existe.
- * Es la única forma de tener un usuario sin pasar por POST /api/users.
- */
 @Component
 public class DataInitializer implements CommandLineRunner {
-
     private static final Logger registro = LoggerFactory.getLogger(DataInitializer.class);
 
     private final UserRepository userRepository;
@@ -54,7 +49,6 @@ public class DataInitializer implements CommandLineRunner {
                 Role.ADMIN);
         userRepository.save(administrador);
 
-        // Nunca se registra la contraseña
         registro.info("Administrador inicial creado con el correo {}", email);
     }
 }

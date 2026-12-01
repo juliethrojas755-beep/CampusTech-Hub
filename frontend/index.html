@@ -6,7 +6,6 @@
     <meta name="color-scheme" content="dark">
     <title>CampusTech Hub</title>
 
-    <!-- Tipografías (si no cargan, styles.css usa fuentes del sistema) -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
@@ -15,7 +14,6 @@
 </head>
 <body>
 
-    <!-- Barra superior: auth.js la muestra solo con sesión iniciada -->
     <header id="barra-superior" class="barra-superior" hidden>
         <a class="marca" href="#" aria-label="CampusTech Hub">
             <svg class="marca__logo" viewBox="0 0 32 32" aria-hidden="true">
@@ -32,7 +30,6 @@
             <span class="marca__texto">CampusTech <b>Hub</b></span>
         </a>
 
-        <!-- Pestañas: data-roles indica qué roles las pueden ver -->
         <nav id="navegacion" class="navegacion" aria-label="Secciones">
             <button type="button" class="pestana" data-seccion="seccion-workshops" data-roles="USER,ADMIN">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16M4 12h16M4 19h10"/></svg>
@@ -61,10 +58,8 @@
     </header>
 
     <main class="contenido">
-        <!-- Alertas visuales (las crea ui.js) -->
         <div id="contenedor-alertas" class="contenedor-alertas" aria-live="polite"></div>
 
-        <!-- Módulo de Sebastián: inicio de sesión -->
         <section id="seccion-login" class="seccion seccion--login">
             <div class="login">
                 <div class="login__presentacion">
@@ -75,7 +70,6 @@
                         Todo en un solo lugar.
                     </p>
 
-                    <!-- Decoración: ventana de código hecha solo con CSS -->
                     <div class="ventana-codigo" aria-hidden="true">
                         <div class="ventana-codigo__barra"><i></i><i></i><i></i></div>
                         <pre><span class="c-nota">// Tu próximo taller</span>
@@ -101,7 +95,6 @@
                     <button type="submit" class="boton boton--bloque">Entrar</button>
                     <p class="nota-formulario">Las cuentas las crea un administrador. No hay registro público.</p>
 
-                    <!-- Ayuda para quien evalúa el proyecto: son las credenciales del README -->
                     <div class="credenciales-prueba">
                         <span class="credenciales-prueba__titulo">Cuenta de prueba (ADMIN)</span>
                         <code>admin@campustech.com</code>
@@ -115,13 +108,11 @@
             </div>
         </section>
 
-        <!-- Cada integrante llena su sección desde su archivo .js -->
         <section id="seccion-workshops" class="seccion" hidden></section>
         <section id="seccion-enrollments" class="seccion" hidden></section>
         <section id="seccion-users" class="seccion" hidden></section>
     </main>
 
-    <!-- Módulos ES6. Cada .js se activa cuando su dueño lo sube a develop. -->
     <script type="module" src="js/auth.js"></script>
     <script type="module" src="js/users.js"></script>
     <script type="module" src="js/workshops.js"></script>

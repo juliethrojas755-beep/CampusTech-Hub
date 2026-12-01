@@ -17,7 +17,6 @@ import java.util.Locale;
 
 @Service
 public class AuthService {
-
     private static final String TIPO_TOKEN = "Bearer";
     private static final String MENSAJE_CREDENCIALES = "Correo o contraseña incorrectos";
 
@@ -43,10 +42,8 @@ public class AuthService {
             authenticationManager.authenticate(
                     new UsernamePasswordAuthenticationToken(email, request.password()));
         } catch (DisabledException excepcion) {
-            // Spring revisa "habilitado" ANTES de la clave, así que aquí aún no se sabe si la clave es correcta
             throw new BadCredentialsException(mensajeParaCuentaDesactivada(email, request.password()));
         } catch (AuthenticationException excepcion) {
-            // Mismo mensaje si el correo no existe o la clave falla: no revela cuál de los dos fue
             throw new BadCredentialsException(MENSAJE_CREDENCIALES);
         }
 
@@ -57,8 +54,6 @@ public class AuthService {
         return new LoginResponse(token, TIPO_TOKEN, usuario.getEmail(), usuario.getName(), usuario.getRole());
     }
 
-    // Solo avisa que la cuenta está desactivada si quien consulta conoce la contraseña.
-    // Así nadie puede descubrir qué correos están desactivados probando claves al azar.
     private String mensajeParaCuentaDesactivada(String email, String password) {
         boolean claveCorrecta = userRepository.findByEmail(email)
                 .map(usuario -> passwordEncoder.matches(password, usuario.getPassword()))

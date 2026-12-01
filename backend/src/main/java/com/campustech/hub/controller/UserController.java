@@ -29,7 +29,6 @@ import java.util.List;
 @RequestMapping("/api/users")
 @Tag(name = "Usuarios", description = "Gestión de usuarios y perfil propio")
 public class UserController {
-
     private final UserService userService;
 
     public UserController(UserService userService) {

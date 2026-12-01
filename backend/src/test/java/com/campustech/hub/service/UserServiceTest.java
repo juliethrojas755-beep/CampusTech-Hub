@@ -30,7 +30,6 @@ import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class UserServiceTest {
-
     @Mock
     private UserRepository userRepository;
     @Mock
@@ -38,8 +37,6 @@ class UserServiceTest {
 
     @InjectMocks
     private UserService userService;
-
-    // ---------- crear ----------
 
     @Test
     void crear_conCorreoNuevo_guardaElUsuarioConLaContrasenaCifrada() {
@@ -72,7 +69,6 @@ class UserServiceTest {
 
     @Test
     void crear_cuandoLaRestriccionUnicaFallaPorCarrera_lanzaBusinessRuleException() {
-        // existsByEmail dice que está libre, pero otra petición insertó el mismo correo justo antes
         when(userRepository.existsByEmail("laura@campustech.com")).thenReturn(false);
         when(passwordEncoder.encode("Clave12345")).thenReturn("hash-bcrypt");
         when(userRepository.saveAndFlush(any(User.class)))
@@ -83,8 +79,6 @@ class UserServiceTest {
                 .isInstanceOf(BusinessRuleException.class)
                 .hasMessageContaining("laura@campustech.com");
     }
-
-    // ---------- listar ----------
 
     @Test
     void listar_conRol_consultaSoloEseRol() {
@@ -97,8 +91,6 @@ class UserServiceTest {
         assertThat(respuesta.get(0).role()).isEqualTo(Role.USER);
         verify(userRepository, never()).findAll(any(Sort.class));
     }
-
-    // ---------- activar / desactivar ----------
 
     @Test
     void cambiarEstadoActivo_desactivarOtroUsuario_dejaLaCuentaInactiva() {
@@ -130,8 +122,6 @@ class UserServiceTest {
         assertThatThrownBy(() -> userService.cambiarEstadoActivo(99L, true, "admin@campustech.com"))
                 .isInstanceOf(ResourceNotFoundException.class);
     }
-
-    // ---------- cambio de contraseña ----------
 
     @Test
     void cambiarPassword_conContrasenaActualCorrecta_guardaElNuevoHash() {
