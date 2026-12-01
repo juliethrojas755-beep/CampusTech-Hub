@@ -50,6 +50,8 @@ function mostrarLogin() {
 function mostrarAplicacion() {
     const usuario = obtenerUsuario();
     if (!usuario) {
+        // Puede quedar un token suelto si los datos del usuario se perdieron: se descarta
+        limpiarSesion();
         mostrarLogin();
         return;
     }
