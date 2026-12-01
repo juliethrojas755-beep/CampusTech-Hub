@@ -75,12 +75,20 @@ async function registrarUsuario(evento) {
     }
 }
 
+// Número de la última consulta lanzada: sirve para descartar respuestas viejas
+let ultimaConsulta = 0;
+
 async function cargarUsuarios() {
     const rol = document.getElementById('filtro-rol-usuarios').value;
     const url = rol ? `/api/users?role=${encodeURIComponent(rol)}` : '/api/users';
+    const numeroConsulta = ++ultimaConsulta;
 
     try {
-        dibujarTabla(await get(url));
+        const usuarios = await get(url);
+        // Si el usuario cambió el filtro mientras esperaba, esta respuesta ya no es la actual
+        if (numeroConsulta === ultimaConsulta) {
+            dibujarTabla(usuarios);
+        }
     } catch {
         // api.js ya mostró el error
     }
@@ -148,5 +156,6 @@ window.addEventListener('seccion-activada', (evento) => {
 });
 
 window.addEventListener('sesion-cerrada', () => {
+    ultimaConsulta++; // descarta cualquier consulta que siga en vuelo
     seccionUsuarios.innerHTML = '';
 });
