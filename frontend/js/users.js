@@ -1,11 +1,11 @@
-// Módulo de Gestión de Usuarios (solo ADMIN): registro de nuevos usuarios.
+// Módulo de Gestión de Usuarios (solo ADMIN): registro de usuarios y tabla con activar/desactivar.
 
-import { post } from './api.js';
-import { mostrarAlerta } from './ui.js';
+import { get, patch, post } from './api.js';
+import { escaparHtml, mostrarAlerta } from './ui.js';
 
 const seccionUsuarios = document.getElementById('seccion-users');
 
-function dibujarFormulario() {
+function dibujarVista() {
     seccionUsuarios.innerHTML = `
         <h2>Gestión de usuarios</h2>
         <form id="formulario-usuario" class="tarjeta formulario espaciado">
@@ -29,9 +29,21 @@ function dibujarFormulario() {
 
             <button type="submit" class="boton">Registrar usuario</button>
         </form>
+
+        <div class="barra-acciones">
+            <h3>Usuarios registrados</h3>
+            <select id="filtro-rol-usuarios" aria-label="Filtrar por rol">
+                <option value="">Todos los roles</option>
+                <option value="USER">USER</option>
+                <option value="ADMIN">ADMIN</option>
+            </select>
+        </div>
+        <div id="tabla-usuarios"></div>
     `;
 
     document.getElementById('formulario-usuario').addEventListener('submit', registrarUsuario);
+    document.getElementById('filtro-rol-usuarios').addEventListener('change', cargarUsuarios);
+    cargarUsuarios();
 }
 
 async function registrarUsuario(evento) {
@@ -49,14 +61,81 @@ async function registrarUsuario(evento) {
         const creado = await post('/api/users', datos);
         mostrarAlerta(`Usuario ${creado.email} registrado correctamente`, 'exito');
         formulario.reset();
+        cargarUsuarios();
     } catch {
         // api.js ya mostró el mensaje del servidor (por ejemplo, correo duplicado)
     }
 }
 
+async function cargarUsuarios() {
+    const rol = document.getElementById('filtro-rol-usuarios').value;
+    const url = rol ? `/api/users?role=${encodeURIComponent(rol)}` : '/api/users';
+
+    try {
+        dibujarTabla(await get(url));
+    } catch {
+        // api.js ya mostró el error
+    }
+}
+
+function dibujarTabla(usuarios) {
+    const contenedor = document.getElementById('tabla-usuarios');
+
+    if (usuarios.length === 0) {
+        contenedor.innerHTML = '<p class="texto-suave">No hay usuarios para mostrar.</p>';
+        return;
+    }
+
+    const filas = usuarios.map((usuario) => `
+        <tr>
+            <td>${escaparHtml(usuario.name)}</td>
+            <td>${escaparHtml(usuario.email)}</td>
+            <td><span class="insignia insignia--${usuario.role.toLowerCase()}">${usuario.role}</span></td>
+            <td>
+                <span class="insignia insignia--${usuario.active ? 'activo' : 'inactivo'}">
+                    ${usuario.active ? 'Activo' : 'Inactivo'}
+                </span>
+            </td>
+            <td>
+                <button type="button"
+                        class="boton boton--pequeno ${usuario.active ? 'boton--peligro' : ''}"
+                        data-id="${usuario.id}"
+                        data-activar="${!usuario.active}">
+                    ${usuario.active ? 'Desactivar' : 'Activar'}
+                </button>
+            </td>
+        </tr>
+    `).join('');
+
+    contenedor.innerHTML = `
+        <table class="tabla">
+            <thead>
+                <tr><th>Nombre</th><th>Correo</th><th>Rol</th><th>Estado</th><th>Acción</th></tr>
+            </thead>
+            <tbody>${filas}</tbody>
+        </table>
+    `;
+
+    contenedor.querySelectorAll('button[data-id]').forEach((boton) => {
+        boton.addEventListener('click', () => cambiarEstado(boton.dataset.id, boton.dataset.activar === 'true'));
+    });
+}
+
+async function cambiarEstado(idUsuario, activar) {
+    try {
+        const actualizado = await patch(`/api/users/${idUsuario}/active`, { active: activar });
+        mostrarAlerta(
+            `Cuenta de ${actualizado.email} ${actualizado.active ? 'activada' : 'desactivada'}`,
+            'exito');
+        cargarUsuarios();
+    } catch {
+        // api.js ya mostró el mensaje (por ejemplo, no puedes desactivar tu propia cuenta)
+    }
+}
+
 window.addEventListener('seccion-activada', (evento) => {
     if (evento.detail.id === 'seccion-users') {
-        dibujarFormulario();
+        dibujarVista();
     }
 });
 
