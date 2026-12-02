@@ -1,0 +1,207 @@
+package com.campustech.hub.controller;
+
+import com.jayway.jsonpath.JsonPath;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
+
+import java.time.LocalDateTime;
+import java.util.UUID;
+
+import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.containsInAnyOrder;
+import static org.hamcrest.Matchers.hasSize;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+// Prueba de punta a punta: SecurityConfig real, login real para el token y H2 en memoria
+@SpringBootTest
+@AutoConfigureMockMvc
+class WorkshopControllerIntegracionTest {
+    private static final String JSON_TALLER = """
+            {"title":"%s","description":"Taller práctico","mentorName":"Ana Pérez",
+             "category":"%s","dateTime":"%s","maxCapacity":%d}
+            """;
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    private String tokenAdmin;
+
+    @BeforeEach
+    void iniciarSesionComoAdmin() throws Exception {
+        tokenAdmin = iniciarSesion("admin@pruebas.com", "ClavePruebas123");
+    }
+
+    @Test
+    void adminCreaTaller_responde201ProgramadoYConTodosLosCuposLibres() throws Exception {
+        crearTaller(tokenAdmin, "Spring Boot", categoriaUnica(), 5, 30)
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.id").isNumber())
+                .andExpect(jsonPath("$.title").value("Spring Boot"))
+                .andExpect(jsonPath("$.status").value("PROGRAMADO"))
+                .andExpect(jsonPath("$.occupiedSlots").value(0))
+                .andExpect(jsonPath("$.availableSlots").value(30));
+    }
+
+    @Test
+    void usuarioConRolUser_noPuedeCrearTalleres_responde403() throws Exception {
+        crearTaller(tokenDeUsuarioNuevo(), "Intento", categoriaUnica(), 5, 10)
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.status").value(403));
+    }
+
+    @Test
+    void sinToken_responde401() throws Exception {
+        mockMvc.perform(get("/api/workshops"))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(post("/api/workshops")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(JSON_TALLER.formatted("Sin token", "x", fechaFutura(5), 10)))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void tallerInexistente_responde404ConErrorResponse() throws Exception {
+        mockMvc.perform(get("/api/workshops/999999").header("Authorization", "Bearer " + tokenAdmin))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.status").value(404))
+                .andExpect(jsonPath("$.error").value("Not Found"))
+                .andExpect(jsonPath("$.message").value("No existe un taller con ID 999999"))
+                .andExpect(jsonPath("$.path").value("/api/workshops/999999"))
+                .andExpect(jsonPath("$.timestamp").isNotEmpty());
+    }
+
+    @Test
+    void datosInvalidos_responde400ConErroresPorCampo() throws Exception {
+        String invalido = """
+                {"title":"","description":"Taller","mentorName":"Ana","category":"Backend",
+                 "dateTime":"2020-01-01T10:00:00","maxCapacity":0}
+                """;
+
+        mockMvc.perform(post("/api/workshops")
+                        .header("Authorization", "Bearer " + tokenAdmin)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(invalido))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors.title").value("El título es obligatorio"))
+                .andExpect(jsonPath("$.fieldErrors.dateTime").value("La fecha del taller debe ser futura"))
+                .andExpect(jsonPath("$.fieldErrors.maxCapacity").value("La capacidad máxima debe ser al menos 1"));
+    }
+
+    @Test
+    void filtrosPorEstadoYCategoria_devuelvenSoloLosQueCoincidenOrdenadosPorFecha() throws Exception {
+        String categoria = categoriaUnica();
+        crearTaller(tokenAdmin, "Tercero", categoria, 30, 10);
+        crearTaller(tokenAdmin, "Primero", categoria, 10, 10);
+        long enCurso = idDe(crearTaller(tokenAdmin, "Segundo", categoria, 20, 10));
+        cambiarEstado(enCurso, "EN_CURSO").andExpect(status().isOk());
+
+        String tokenUsuario = tokenDeUsuarioNuevo();
+        mockMvc.perform(get("/api/workshops")
+                        .param("category", categoria.toUpperCase())
+                        .header("Authorization", "Bearer " + tokenUsuario))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[*].title", contains("Primero", "Segundo", "Tercero")));
+
+        mockMvc.perform(get("/api/workshops")
+                        .param("status", "EN_CURSO")
+                        .param("category", categoria)
+                        .header("Authorization", "Bearer " + tokenUsuario))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].title").value("Segundo"));
+
+        // Categoría en blanco = sin filtro de categoría: solo aplica el de estado
+        mockMvc.perform(get("/api/workshops")
+                        .param("status", "PROGRAMADO")
+                        .param("category", "  ")
+                        .header("Authorization", "Bearer " + tokenUsuario))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.category == '" + categoria + "')].title",
+                        containsInAnyOrder("Primero", "Tercero")));
+    }
+
+    @Test
+    void adminEditaTaller_responde200ConLosDatosNuevos() throws Exception {
+        long id = idDe(crearTaller(tokenAdmin, "Título viejo", categoriaUnica(), 5, 20));
+
+        mockMvc.perform(put("/api/workshops/" + id)
+                        .header("Authorization", "Bearer " + tokenAdmin)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(JSON_TALLER.formatted("  Título nuevo ", "Datos", fechaFutura(8), 40)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.title").value("Título nuevo"))
+                .andExpect(jsonPath("$.maxCapacity").value(40))
+                .andExpect(jsonPath("$.availableSlots").value(40));
+    }
+
+    @Test
+    void adminCambiaEstado_responde200() throws Exception {
+        long id = idDe(crearTaller(tokenAdmin, "Por iniciar", categoriaUnica(), 5, 20));
+
+        cambiarEstado(id, "EN_CURSO")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("EN_CURSO"));
+    }
+
+    private ResultActions crearTaller(String token, String titulo, String categoria, int diasDesdeHoy,
+                                      int capacidad) throws Exception {
+        return mockMvc.perform(post("/api/workshops")
+                .header("Authorization", "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(JSON_TALLER.formatted(titulo, categoria, fechaFutura(diasDesdeHoy), capacidad)));
+    }
+
+    private ResultActions cambiarEstado(long id, String estado) throws Exception {
+        return mockMvc.perform(patch("/api/workshops/" + id + "/status")
+                .header("Authorization", "Bearer " + tokenAdmin)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"status\":\"" + estado + "\"}"));
+    }
+
+    private long idDe(ResultActions creacion) throws Exception {
+        Number id = JsonPath.read(creacion.andReturn().getResponse().getContentAsString(), "$.id");
+        return id.longValue();
+    }
+
+    private String iniciarSesion(String email, String password) throws Exception {
+        String respuesta = mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"" + email + "\",\"password\":\"" + password + "\"}"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        return JsonPath.read(respuesta, "$.token");
+    }
+
+    // El ADMIN crea la cuenta por la API y luego esa cuenta inicia sesión: el mismo camino que en producción
+    private String tokenDeUsuarioNuevo() throws Exception {
+        String email = UUID.randomUUID() + "@pruebas.com";
+        mockMvc.perform(post("/api/users")
+                        .header("Authorization", "Bearer " + tokenAdmin)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"name":"Estudiante","email":"%s","password":"Clave12345","role":"USER"}
+                                """.formatted(email)))
+                .andExpect(status().isCreated());
+        return iniciarSesion(email, "Clave12345");
+    }
+
+    // Categoría distinta en cada prueba: la base H2 se comparte entre pruebas y así los filtros no se cruzan
+    private String categoriaUnica() {
+        return "cat-" + UUID.randomUUID().toString().substring(0, 8);
+    }
+
+    private String fechaFutura(int dias) {
+        return LocalDateTime.now().plusDays(dias).withNano(0).toString();
+    }
+}
