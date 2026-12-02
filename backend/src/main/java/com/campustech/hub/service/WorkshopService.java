@@ -1,0 +1,62 @@
+package com.campustech.hub.service;
+
+import com.campustech.hub.dto.WorkshopMapper;
+import com.campustech.hub.dto.WorkshopRequest;
+import com.campustech.hub.dto.WorkshopResponse;
+import com.campustech.hub.exception.ResourceNotFoundException;
+import com.campustech.hub.model.Workshop;
+import com.campustech.hub.model.WorkshopStatus;
+import com.campustech.hub.repository.WorkshopRepository;
+import org.springframework.data.domain.Sort;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+
+@Service
+@Transactional(readOnly = true)
+public class WorkshopService {
+    // Primero los talleres más próximos; el id desempata para que el orden sea estable entre consultas
+    private static final Sort ORDEN_POR_FECHA = Sort.by("dateTime").ascending().and(Sort.by("id"));
+
+    private final WorkshopRepository workshopRepository;
+
+    public WorkshopService(WorkshopRepository workshopRepository) {
+        this.workshopRepository = workshopRepository;
+    }
+
+    @Transactional
+    public WorkshopResponse crear(WorkshopRequest request) {
+        Workshop taller = WorkshopMapper.toEntity(request);
+        return WorkshopMapper.toResponse(workshopRepository.save(taller));
+    }
+
+    public List<WorkshopResponse> listar(WorkshopStatus status, String category) {
+        // Una categoría vacía o con solo espacios se trata como "sin filtro" para no devolver una lista vacía por error
+        String categoria = category == null || category.isBlank() ? null : category.strip();
+
+        List<Workshop> talleres;
+        if (status != null && categoria != null) {
+            talleres = workshopRepository.findByStatusAndCategoryIgnoreCase(status, categoria, ORDEN_POR_FECHA);
+        } else if (status != null) {
+            talleres = workshopRepository.findByStatus(status, ORDEN_POR_FECHA);
+        } else if (categoria != null) {
+            talleres = workshopRepository.findByCategoryIgnoreCase(categoria, ORDEN_POR_FECHA);
+        } else {
+            talleres = workshopRepository.findAll(ORDEN_POR_FECHA);
+        }
+
+        return talleres.stream()
+                .map(WorkshopMapper::toResponse)
+                .toList();
+    }
+
+    public WorkshopResponse obtenerPorId(Long id) {
+        return WorkshopMapper.toResponse(buscarPorId(id));
+    }
+
+    private Workshop buscarPorId(Long id) {
+        return workshopRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("No existe un taller con ID " + id));
+    }
+}
