@@ -3,6 +3,7 @@ package com.campustech.hub.service;
 import com.campustech.hub.dto.WorkshopMapper;
 import com.campustech.hub.dto.WorkshopRequest;
 import com.campustech.hub.dto.WorkshopResponse;
+import com.campustech.hub.dto.WorkshopStatusRequest;
 import com.campustech.hub.exception.ResourceNotFoundException;
 import com.campustech.hub.model.Workshop;
 import com.campustech.hub.model.WorkshopStatus;
@@ -53,6 +54,27 @@ public class WorkshopService {
 
     public WorkshopResponse obtenerPorId(Long id) {
         return WorkshopMapper.toResponse(buscarPorId(id));
+    }
+
+    // Sin save(): la entidad está gestionada dentro de la transacción y Hibernate guarda los cambios al confirmar
+    @Transactional
+    public WorkshopResponse actualizar(Long id, WorkshopRequest request) {
+        Workshop taller = buscarPorId(id);
+        taller.actualizarDatos(
+                request.title().strip(),
+                request.description().strip(),
+                request.mentorName().strip(),
+                request.category().strip(),
+                request.dateTime(),
+                request.maxCapacity());
+        return WorkshopMapper.toResponse(taller);
+    }
+
+    @Transactional
+    public WorkshopResponse cambiarEstado(Long id, WorkshopStatusRequest request) {
+        Workshop taller = buscarPorId(id);
+        taller.cambiarEstado(request.status());
+        return WorkshopMapper.toResponse(taller);
     }
 
     private Workshop buscarPorId(Long id) {
