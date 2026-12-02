@@ -92,13 +92,15 @@ public class WorkshopController {
 
     @PatchMapping("/{id}/status")
     @Operation(summary = "Cambiar el estado de un taller",
-            description = "Recibe el nuevo estado: PROGRAMADO, EN_CURSO, FINALIZADO o CANCELADO. Solo ADMIN")
+            description = "Transiciones válidas: PROGRAMADO → EN_CURSO o CANCELADO; EN_CURSO → FINALIZADO o CANCELADO. "
+                    + "FINALIZADO y CANCELADO son estados finales. Solo ADMIN")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Estado actualizado"),
             @ApiResponse(responseCode = "400", description = "Estado ausente o inválido"),
             @ApiResponse(responseCode = "401", description = "Token ausente o inválido"),
             @ApiResponse(responseCode = "403", description = "El usuario no es ADMIN"),
-            @ApiResponse(responseCode = "404", description = "El taller no existe")
+            @ApiResponse(responseCode = "404", description = "El taller no existe"),
+            @ApiResponse(responseCode = "409", description = "La transición de estado no está permitida")
     })
     public ResponseEntity<WorkshopResponse> cambiarEstado(@PathVariable Long id,
                                                           @Valid @RequestBody WorkshopStatusRequest request) {

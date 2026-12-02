@@ -154,6 +154,29 @@ class WorkshopControllerIntegracionTest {
                 .andExpect(jsonPath("$.status").value("EN_CURSO"));
     }
 
+    @Test
+    void transicionPermitida_responde200YProhibida_responde409() throws Exception {
+        long id = idDe(crearTaller(tokenAdmin, "Ciclo completo", categoriaUnica(), 5, 20));
+
+        cambiarEstado(id, "FINALIZADO")
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").value("No se puede cambiar un taller de PROGRAMADO a FINALIZADO"));
+        cambiarEstado(id, "EN_CURSO").andExpect(status().isOk());
+        cambiarEstado(id, "FINALIZADO")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("FINALIZADO"));
+        cambiarEstado(id, "PROGRAMADO")
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").value("No se puede cambiar un taller de FINALIZADO a PROGRAMADO"));
+    }
+
+    @Test
+    void cambiarAlMismoEstado_responde409() throws Exception {
+        long id = idDe(crearTaller(tokenAdmin, "Sin cambios", categoriaUnica(), 5, 20));
+
+        cambiarEstado(id, "PROGRAMADO").andExpect(status().isConflict());
+    }
+
     private ResultActions crearTaller(String token, String titulo, String categoria, int diasDesdeHoy,
                                       int capacidad) throws Exception {
         return mockMvc.perform(post("/api/workshops")

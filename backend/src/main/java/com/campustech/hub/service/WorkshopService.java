@@ -4,6 +4,7 @@ import com.campustech.hub.dto.WorkshopMapper;
 import com.campustech.hub.dto.WorkshopRequest;
 import com.campustech.hub.dto.WorkshopResponse;
 import com.campustech.hub.dto.WorkshopStatusRequest;
+import com.campustech.hub.exception.BusinessRuleException;
 import com.campustech.hub.exception.ResourceNotFoundException;
 import com.campustech.hub.model.Workshop;
 import com.campustech.hub.model.WorkshopStatus;
@@ -73,7 +74,14 @@ public class WorkshopService {
     @Transactional
     public WorkshopResponse cambiarEstado(Long id, WorkshopStatusRequest request) {
         Workshop taller = buscarPorId(id);
-        taller.cambiarEstado(request.status());
+        WorkshopStatus actual = taller.getStatus();
+        WorkshopStatus destino = request.status();
+
+        if (!actual.canTransitionTo(destino)) {
+            throw new BusinessRuleException("No se puede cambiar un taller de " + actual + " a " + destino);
+        }
+
+        taller.cambiarEstado(destino);
         return WorkshopMapper.toResponse(taller);
     }
 
