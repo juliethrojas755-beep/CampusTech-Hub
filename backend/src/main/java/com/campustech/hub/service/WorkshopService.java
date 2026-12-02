@@ -61,6 +61,17 @@ public class WorkshopService {
     @Transactional
     public WorkshopResponse actualizar(Long id, WorkshopRequest request) {
         Workshop taller = buscarPorId(id);
+        WorkshopStatus estado = taller.getStatus();
+
+        if (estado == WorkshopStatus.FINALIZADO || estado == WorkshopStatus.CANCELADO) {
+            throw new BusinessRuleException("No se puede editar un taller " + estado);
+        }
+        // La entidad también lo impide, pero con IllegalArgumentException (500); aquí se valida antes para responder 409
+        if (request.maxCapacity() < taller.getOccupiedSlots()) {
+            throw new BusinessRuleException("La capacidad máxima no puede ser menor que los "
+                    + taller.getOccupiedSlots() + " cupos ocupados");
+        }
+
         taller.actualizarDatos(
                 request.title().strip(),
                 request.description().strip(),

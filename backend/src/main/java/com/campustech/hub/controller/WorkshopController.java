@@ -83,7 +83,9 @@ public class WorkshopController {
             @ApiResponse(responseCode = "400", description = "Datos inválidos"),
             @ApiResponse(responseCode = "401", description = "Token ausente o inválido"),
             @ApiResponse(responseCode = "403", description = "El usuario no es ADMIN"),
-            @ApiResponse(responseCode = "404", description = "El taller no existe")
+            @ApiResponse(responseCode = "404", description = "El taller no existe"),
+            @ApiResponse(responseCode = "409",
+                    description = "El taller está FINALIZADO o CANCELADO, o la capacidad es menor que los cupos ocupados")
     })
     public ResponseEntity<WorkshopResponse> actualizar(@PathVariable Long id,
                                                        @Valid @RequestBody WorkshopRequest request) {

@@ -1,5 +1,7 @@
 package com.campustech.hub.controller;
 
+import com.campustech.hub.model.Workshop;
+import com.campustech.hub.repository.WorkshopRepository;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -34,6 +36,8 @@ class WorkshopControllerIntegracionTest {
 
     @Autowired
     private MockMvc mockMvc;
+    @Autowired
+    private WorkshopRepository workshopRepository;
 
     private String tokenAdmin;
 
@@ -175,6 +179,49 @@ class WorkshopControllerIntegracionTest {
         long id = idDe(crearTaller(tokenAdmin, "Sin cambios", categoriaUnica(), 5, 20));
 
         cambiarEstado(id, "PROGRAMADO").andExpect(status().isConflict());
+    }
+
+    @Test
+    void editarTallerFinalizadoOCancelado_responde409() throws Exception {
+        long finalizado = idDe(crearTaller(tokenAdmin, "Ya terminó", categoriaUnica(), 5, 20));
+        cambiarEstado(finalizado, "EN_CURSO");
+        cambiarEstado(finalizado, "FINALIZADO");
+        long cancelado = idDe(crearTaller(tokenAdmin, "No se dictó", categoriaUnica(), 5, 20));
+        cambiarEstado(cancelado, "CANCELADO");
+
+        editarTaller(finalizado, 20)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").value("No se puede editar un taller FINALIZADO"));
+        editarTaller(cancelado, 20)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").value("No se puede editar un taller CANCELADO"));
+    }
+
+    @Test
+    void capacidadMenorQueLosCuposOcupados_responde409YNo500() throws Exception {
+        long id = idDe(crearTaller(tokenAdmin, "Con inscritos", categoriaUnica(), 5, 10));
+        // Aún no existe el endpoint de inscripciones: se ocupan cupos directamente con la entidad
+        Workshop taller = workshopRepository.findById(id).orElseThrow();
+        taller.ocuparCupo();
+        taller.ocuparCupo();
+        taller.ocuparCupo();
+        workshopRepository.save(taller);
+
+        editarTaller(id, 2)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message")
+                        .value("La capacidad máxima no puede ser menor que los 3 cupos ocupados"));
+        editarTaller(id, 3)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.occupiedSlots").value(3))
+                .andExpect(jsonPath("$.availableSlots").value(0));
+    }
+
+    private ResultActions editarTaller(long id, int capacidad) throws Exception {
+        return mockMvc.perform(put("/api/workshops/" + id)
+                .header("Authorization", "Bearer " + tokenAdmin)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(JSON_TALLER.formatted("Editado", "Backend", fechaFutura(9), capacidad)));
     }
 
     private ResultActions crearTaller(String token, String titulo, String categoria, int diasDesdeHoy,
