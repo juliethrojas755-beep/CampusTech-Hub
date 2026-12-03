@@ -1,25 +1,31 @@
 package com.campustech.hub.service;
 
+import com.campustech.hub.dto.PageResponse;
 import com.campustech.hub.dto.WorkshopMapper;
 import com.campustech.hub.dto.WorkshopRequest;
 import com.campustech.hub.dto.WorkshopResponse;
 import com.campustech.hub.dto.WorkshopStatusRequest;
+import com.campustech.hub.exception.BadRequestException;
 import com.campustech.hub.exception.BusinessRuleException;
 import com.campustech.hub.exception.ResourceNotFoundException;
 import com.campustech.hub.model.Workshop;
 import com.campustech.hub.model.WorkshopStatus;
 import com.campustech.hub.repository.WorkshopRepository;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.List;
+import java.util.Locale;
+import java.util.Set;
 
 @Service
 @Transactional(readOnly = true)
 public class WorkshopService {
-    // Primero los talleres más próximos; el id desempata para que el orden sea estable entre consultas
-    private static final Sort ORDEN_POR_FECHA = Sort.by("dateTime").ascending().and(Sort.by("id"));
+    private static final int TAMANO_MAXIMO = 50;
+    // Lista cerrada: ordenar por cualquier propiedad que mande el cliente expondría campos internos
+    // y un nombre inexistente haría fallar la consulta con un 500
+    private static final Set<String> CAMPOS_ORDENABLES = Set.of("dateTime", "title", "category");
 
     private final WorkshopRepository workshopRepository;
 
@@ -33,24 +39,52 @@ public class WorkshopService {
         return WorkshopMapper.toResponse(workshopRepository.save(taller));
     }
 
-    public List<WorkshopResponse> listar(WorkshopStatus status, String category) {
-        // Una categoría vacía o con solo espacios se trata como "sin filtro" para no devolver una lista vacía por error
-        String categoria = category == null || category.isBlank() ? null : category.strip();
-
-        List<Workshop> talleres;
-        if (status != null && categoria != null) {
-            talleres = workshopRepository.findByStatusAndCategoryIgnoreCase(status, categoria, ORDEN_POR_FECHA);
-        } else if (status != null) {
-            talleres = workshopRepository.findByStatus(status, ORDEN_POR_FECHA);
-        } else if (categoria != null) {
-            talleres = workshopRepository.findByCategoryIgnoreCase(categoria, ORDEN_POR_FECHA);
-        } else {
-            talleres = workshopRepository.findAll(ORDEN_POR_FECHA);
+    public PageResponse<WorkshopResponse> listar(WorkshopStatus status, String category, String search,
+                                                 int page, int size, String sort) {
+        if (page < 0) {
+            throw new BadRequestException("El número de página no puede ser negativo");
         }
+        if (size < 1 || size > TAMANO_MAXIMO) {
+            throw new BadRequestException("El tamaño de página debe estar entre 1 y " + TAMANO_MAXIMO);
+        }
+        PageRequest pagina = PageRequest.of(page, size, construirOrden(sort));
 
-        return talleres.stream()
-                .map(WorkshopMapper::toResponse)
-                .toList();
+        return PageResponse.de(workshopRepository
+                .buscar(status, normalizarCategoria(category), patronDeBusqueda(search), pagina)
+                .map(WorkshopMapper::toResponse));
+    }
+
+    // Formato "campo,direccion" (por ejemplo "title,desc"); sin dirección se usa asc. El id desempata al final
+    // para que dos talleres con el mismo valor no cambien de página entre una consulta y otra
+    private Sort construirOrden(String sort) {
+        String[] partes = sort == null || sort.isBlank() ? new String[]{"dateTime"} : sort.strip().split(",", -1);
+        String campo = partes[0].strip();
+        String direccion = partes.length > 1 ? partes[1].strip().toLowerCase(Locale.ROOT) : "asc";
+
+        if (partes.length > 2 || !CAMPOS_ORDENABLES.contains(campo)
+                || !(direccion.equals("asc") || direccion.equals("desc"))) {
+            throw new BadRequestException(
+                    "Orden inválido: usa dateTime, title o category, seguido de asc o desc (por ejemplo dateTime,asc)");
+        }
+        return Sort.by(Sort.Direction.fromString(direccion), campo).and(Sort.by("id"));
+    }
+
+    // Una categoría vacía o con solo espacios se trata como "sin filtro" para no devolver una lista vacía por error
+    private String normalizarCategoria(String category) {
+        return category == null || category.isBlank() ? null : category.strip().toLowerCase(Locale.ROOT);
+    }
+
+    // Se escapan % y _ para que el texto del usuario se busque literal y no actúe como comodín de LIKE.
+    // El carácter de escape es '!' porque MySQL ya usa la barra invertida como escape dentro de los textos SQL
+    private String patronDeBusqueda(String search) {
+        if (search == null || search.isBlank()) {
+            return null;
+        }
+        String literal = search.strip().toLowerCase(Locale.ROOT)
+                .replace("!", "!!")
+                .replace("%", "!%")
+                .replace("_", "!_");
+        return "%" + literal + "%";
     }
 
     public WorkshopResponse obtenerPorId(Long id) {

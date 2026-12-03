@@ -140,12 +140,14 @@ async function cargarTalleres() {
     if (!resultados.hasChildNodes()) resultados.innerHTML = '<p class="estado-vacio">Cargando talleres…</p>';
 
     try {
-        const [talleres, inscripciones] = await Promise.all([
+        const [pagina, inscripciones] = await Promise.all([
             get(rutaCatalogo()),
             rol === 'USER' ? listarInscripciones() : [],
         ]);
         if (turno !== carga) return;
 
+        // El backend responde una página ({ content, page, totalPages... }), ya no una lista
+        const talleres = pagina.content;
         talleresVisibles.clear();
         for (const taller of talleres) talleresVisibles.set(taller.id, taller);
         const inscritos = new Set(inscripciones.map(({ workshopId }) => workshopId));
