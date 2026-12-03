@@ -103,12 +103,14 @@ seccion.addEventListener('click', async (evento) => {
     if (boton.hasAttribute('data-actualizar')) {
         await cargarTalleres();
     } else if (boton.hasAttribute('data-inscribir') && obtenerUsuario()?.role === 'USER') {
-        if (await cambiarInscripcion(Number(boton.dataset.inscribir), false, boton) && !seccion.hidden) {
-            await cargarTalleres();
-        }
+        await cambiarInscripcion(Number(boton.dataset.inscribir), false, boton);
     } else if (boton.hasAttribute('data-asistentes')) {
         await verAsistentes(Number(boton.dataset.asistentes), boton.closest('article').querySelector('h2').textContent);
     }
+});
+
+window.addEventListener('inscripciones-actualizadas', () => {
+    if (!seccion.hidden) cargarTalleres();
 });
 
 window.addEventListener('seccion-activada', ({ detail }) => {

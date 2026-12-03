@@ -29,7 +29,7 @@ export function listarInscripciones() {
 
 export async function cambiarInscripcion(id, cancelar, boton) {
     const token = obtenerToken();
-    if (!token || pendientes.has(id)) return false;
+    if (!token || pendientes.has(id)) return;
     pendientes.add(id);
     boton.disabled = true;
 
@@ -47,7 +47,9 @@ export async function cambiarInscripcion(id, cancelar, boton) {
     }
 
     // Actualizar también tras un conflicto con el estado del servidor.
-    return obtenerToken() === token;
+    if (obtenerToken() === token) {
+        window.dispatchEvent(new Event('inscripciones-actualizadas'));
+    }
 }
 
 export function botonActualizar() {
@@ -100,10 +102,12 @@ seccion.addEventListener('click', async (evento) => {
     if (boton.hasAttribute('data-actualizar')) {
         await cargarInscripciones();
     } else if (boton.hasAttribute('data-cancelar') && !confirmacion.open && await confirmarCancelacion()) {
-        if (await cambiarInscripcion(Number(boton.dataset.cancelar), true, boton) && !seccion.hidden) {
-            await cargarInscripciones();
-        }
+        await cambiarInscripcion(Number(boton.dataset.cancelar), true, boton);
     }
+});
+
+window.addEventListener('inscripciones-actualizadas', () => {
+    if (!seccion.hidden) cargarInscripciones();
 });
 
 window.addEventListener('seccion-activada', ({ detail }) => {
