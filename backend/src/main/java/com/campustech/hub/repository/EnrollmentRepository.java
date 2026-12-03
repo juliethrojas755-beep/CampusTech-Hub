@@ -5,6 +5,8 @@ import com.campustech.hub.model.Enrollment;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+import com.campustech.hub.model.WorkshopStatus;
+import java.time.LocalDateTime;
 import java.util.Optional;
 
 import java.util.List;
@@ -17,6 +19,9 @@ public interface EnrollmentRepository
 
     Optional<Enrollment> findByUserIdAndWorkshopId(
             Long userId, Long workshopId);
+
+    boolean existsByUserIdAndWorkshopStatusAndWorkshopDateTime(
+            Long userId, WorkshopStatus status, LocalDateTime dateTime);
 
     long countByWorkshopId(Long workshopId);
 
