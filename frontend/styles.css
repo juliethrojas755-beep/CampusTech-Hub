@@ -762,3 +762,10 @@ select:focus {
 /* Sin mayúsculas ni corte libre: la tarjeta usa overflow-wrap: anywhere y partía "Disponibles" a mitad de palabra */
 .cupos-taller dt { font-size: 0.75rem; color: var(--texto-suave); overflow-wrap: normal; }
 .cupos-taller dd { margin: 0.15rem 0 0; font-size: 1.15rem; font-weight: 700; }
+
+.formulario.filtros-talleres {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 0.75rem 1rem;
+    margin-bottom: 1.5rem;
+}
