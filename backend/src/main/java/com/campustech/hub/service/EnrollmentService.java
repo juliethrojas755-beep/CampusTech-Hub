@@ -1,0 +1,146 @@
+
+package com.campustech.hub.service;
+
+import com.campustech.hub.dto.EnrollmentMapper;
+import com.campustech.hub.dto.EnrollmentResponse;
+import com.campustech.hub.exception.BusinessRuleException;
+import com.campustech.hub.exception.DuplicateEnrollmentException;
+import com.campustech.hub.exception.ResourceNotFoundException;
+import com.campustech.hub.exception.WorkshopFullException;
+import com.campustech.hub.model.Enrollment;
+import com.campustech.hub.model.User;
+import com.campustech.hub.model.Workshop;
+import com.campustech.hub.model.WorkshopStatus;
+import com.campustech.hub.repository.EnrollmentRepository;
+import com.campustech.hub.repository.UserRepository;
+import com.campustech.hub.repository.WorkshopRepository;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDateTime;
+import java.util.List;
+
+@Service
+public class EnrollmentService {
+
+    private final EnrollmentRepository enrollmentRepository;
+    private final UserRepository userRepository;
+    private final WorkshopRepository workshopRepository;
+
+    public EnrollmentService(
+            EnrollmentRepository enrollmentRepository,
+            UserRepository userRepository,
+            WorkshopRepository workshopRepository) {
+
+        this.enrollmentRepository = enrollmentRepository;
+        this.userRepository = userRepository;
+        this.workshopRepository = workshopRepository;
+    }
+
+    // Registrar una inscripción y ocupar un cupo.
+    @Transactional
+    public EnrollmentResponse enroll(Long workshopId, String email) {
+
+        Workshop workshop = findWorkshopForUpdate(workshopId);
+        User user = findUserByEmail(email);
+
+        validateWorkshopStatus(workshop);
+
+        if (enrollmentRepository.existsByUserIdAndWorkshopId(
+                user.getId(), workshopId)) {
+            throw new DuplicateEnrollmentException();
+        }
+
+        if (!workshop.tieneCuposDisponibles()) {
+            throw new WorkshopFullException();
+        }
+
+        workshop.ocuparCupo();
+
+        Enrollment enrollment = new Enrollment(
+                user,
+                workshop,
+                LocalDateTime.now()
+        );
+
+        Enrollment savedEnrollment =
+                enrollmentRepository.save(enrollment);
+
+        return EnrollmentMapper.toResponse(savedEnrollment);
+    }
+
+    // Cancelar una inscripción y liberar un cupo.
+    @Transactional
+    public void cancel(Long workshopId, String email) {
+
+        Workshop workshop = findWorkshopForUpdate(workshopId);
+        User user = findUserByEmail(email);
+
+        validateWorkshopStatus(workshop);
+
+        Enrollment enrollment = enrollmentRepository
+                .findByUserIdAndWorkshopId(
+                        user.getId(), workshopId)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "No tienes una inscripción en este taller"));
+
+        workshop.liberarCupo();
+
+        enrollmentRepository.delete(enrollment);
+    }
+
+    // Consultar las inscripciones del usuario autenticado.
+    @Transactional(readOnly = true)
+    public List<EnrollmentResponse> myEnrollments(String email) {
+
+        User user = findUserByEmail(email);
+
+        return enrollmentRepository
+                .findByUserIdOrderByEnrolledAtDesc(user.getId())
+                .stream()
+                .map(EnrollmentMapper::toResponse)
+                .toList();
+    }
+
+    // Consultar los asistentes de un taller.
+    @Transactional(readOnly = true)
+    public List<EnrollmentResponse> attendeesByWorkshop(
+            Long workshopId) {
+
+        if (!workshopRepository.existsById(workshopId)) {
+            throw new ResourceNotFoundException(
+                    "Taller no encontrado");
+        }
+
+        return enrollmentRepository
+                .findAttendeesByWorkshopId(workshopId)
+                .stream()
+                .map(EnrollmentMapper::toResponse)
+                .toList();
+    }
+
+    // Buscar el taller aplicando bloqueo pesimista.
+    private Workshop findWorkshopForUpdate(Long workshopId) {
+
+        return workshopRepository.findByIdForUpdate(workshopId)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Taller no encontrado"));
+    }
+
+    // Buscar al usuario mediante su correo electrónico.
+    private User findUserByEmail(String email) {
+
+        return userRepository.findByEmail(email)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Usuario no encontrado"));
+    }
+
+    // Solo se permiten operaciones en talleres programados.
+    private void validateWorkshopStatus(Workshop workshop) {
+
+        if (workshop.getStatus() != WorkshopStatus.PROGRAMADO) {
+            throw new BusinessRuleException(
+                    "El taller debe estar en estado PROGRAMADO");
+        }
+    }
+}
