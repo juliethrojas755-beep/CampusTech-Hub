@@ -1,7 +1,7 @@
-import { get } from './api.js';
+import { get, post, put } from './api.js';
 import { botonActualizar, cambiarInscripcion, listarInscripciones, mostrarFecha } from './enrollments.js';
 import { obtenerToken, obtenerUsuario } from './session.js';
-import { escaparHtml } from './ui.js';
+import { escaparHtml, mostrarAlerta } from './ui.js';
 
 const seccion = document.getElementById('seccion-workshops');
 const dialogo = document.createElement('dialog');
@@ -9,12 +9,35 @@ dialogo.className = 'modal dialogo-asistentes';
 dialogo.setAttribute('aria-labelledby', 'titulo-asistentes');
 document.body.append(dialogo);
 
+const dialogoTaller = document.createElement('dialog');
+dialogoTaller.className = 'modal dialogo-asistentes';
+dialogoTaller.setAttribute('aria-labelledby', 'titulo-formulario-taller');
+document.body.append(dialogoTaller);
+
 let carga = 0;
 
 const ESTADOS = ['PROGRAMADO', 'EN_CURSO', 'FINALIZADO', 'CANCELADO'];
 const FILTROS_INICIALES = { status: '', category: '' };
 let filtros = { ...FILTROS_INICIALES };
 let esperaFiltros;
+const talleresVisibles = new Map();
+
+// Mismos límites que WorkshopRequest en el backend; el servidor vuelve a validar de todas formas
+const CAMPOS_TALLER = [
+    { nombre: 'title', etiqueta: 'Título', tipo: 'text', limites: 'maxlength="150"' },
+    { nombre: 'description', etiqueta: 'Descripción', tipo: 'textarea', limites: 'maxlength="2000" rows="4"' },
+    { nombre: 'mentorName', etiqueta: 'Mentor', tipo: 'text', limites: 'maxlength="100"' },
+    { nombre: 'category', etiqueta: 'Categoría', tipo: 'text', limites: 'maxlength="80"' },
+    { nombre: 'dateTime', etiqueta: 'Fecha y hora', tipo: 'datetime-local', limites: '' },
+    { nombre: 'maxCapacity', etiqueta: 'Capacidad máxima', tipo: 'number', limites: 'min="1" max="500" step="1"' },
+];
+const ESTADOS_SIN_EDICION = new Set(['FINALIZADO', 'CANCELADO']);
+
+// El backend responde 409 si se edita un taller FINALIZADO o CANCELADO; aquí ni siquiera se ofrece el botón
+function accionesAdmin(taller) {
+    if (ESTADOS_SIN_EDICION.has(taller.status)) return '';
+    return ` <button type="button" class="boton boton--secundario" data-editar="${Number(taller.id)}">Editar</button>`;
+}
 
 function tarjetaTaller(taller, rol, inscrito) {
     const id = Number(taller.id);
@@ -41,7 +64,7 @@ function tarjetaTaller(taller, rol, inscrito) {
                 <div><dt>Ocupados</dt><dd>${Number(taller.occupiedSlots)}</dd></div>
                 <div><dt>Disponibles</dt><dd>${Number(taller.availableSlots)}</dd></div>
             </dl>
-            <div class="acciones-taller">${accion}</div>
+            <div class="acciones-taller">${accion}${rol === 'ADMIN' ? accionesAdmin(taller) : ''}</div>
         </article>`;
 }
 
@@ -52,7 +75,13 @@ function prepararSeccion() {
     if (existente) return existente;
 
     seccion.innerHTML = `
-        <header class="barra-acciones espaciado"><h1>Talleres</h1>${botonActualizar()}</header>
+        <header class="barra-acciones espaciado">
+            <h1>Talleres</h1>
+            <div class="acciones-encabezado">
+                ${obtenerUsuario()?.role === 'ADMIN' ? '<button type="button" class="boton boton--pequeno" data-nuevo-taller>Nuevo taller</button>' : ''}
+                ${botonActualizar()}
+            </div>
+        </header>
         <form class="formulario filtros-talleres" data-filtros role="search" aria-label="Filtrar talleres">
             <div class="campo">
                 <label for="filtro-estado-talleres">Estado</label>
@@ -101,6 +130,8 @@ async function cargarTalleres() {
         ]);
         if (turno !== carga) return;
 
+        talleresVisibles.clear();
+        for (const taller of talleres) talleresVisibles.set(taller.id, taller);
         const inscritos = new Set(inscripciones.map(({ workshopId }) => workshopId));
         const hayFiltros = Object.values(filtros).some((valor) => String(valor).trim() !== '');
         resultados.innerHTML = talleres.length ? `
@@ -122,6 +153,96 @@ function aplicarFiltros(inmediato) {
     clearTimeout(esperaFiltros);
     // Al escribir se espera una pausa breve para no consultar al servidor en cada tecla
     esperaFiltros = setTimeout(cargarTalleres, inmediato ? 0 : 350);
+}
+
+// datetime-local trabaja con hora local y sin segundos: "2027-01-15T10:00"
+function fechaParaCampo(fecha) {
+    const local = new Date(fecha.getTime() - fecha.getTimezoneOffset() * 60000);
+    return local.toISOString().slice(0, 16);
+}
+
+function abrirFormularioTaller(taller = null) {
+    if (obtenerUsuario()?.role !== 'ADMIN' || dialogoTaller.open) return;
+
+    dialogoTaller.innerHTML = `
+        <header class="barra-acciones">
+            <h2 id="titulo-formulario-taller">${taller ? 'Editar taller' : 'Nuevo taller'}</h2>
+            <button type="button" class="boton boton--secundario boton--pequeno" data-cerrar-formulario>Cerrar</button>
+        </header>
+        <form class="formulario formulario-taller" data-formulario-taller novalidate>
+            ${CAMPOS_TALLER.map(({ nombre, etiqueta, tipo, limites }) => `
+                <div class="campo${tipo === 'textarea' ? ' campo--ancho' : ''}">
+                    <label for="taller-${nombre}">${etiqueta}</label>
+                    ${tipo === 'textarea'
+                        ? `<textarea id="taller-${nombre}" name="${nombre}" ${limites} required aria-describedby="error-taller-${nombre}"></textarea>`
+                        : `<input type="${tipo}" id="taller-${nombre}" name="${nombre}" ${limites} required aria-describedby="error-taller-${nombre}">`}
+                    <p class="error-campo" id="error-taller-${nombre}" data-error-campo="${nombre}" hidden></p>
+                </div>`).join('')}
+            <button type="submit" class="boton">${taller ? 'Guardar cambios' : 'Crear taller'}</button>
+        </form>`;
+
+    const formulario = dialogoTaller.querySelector('[data-formulario-taller]');
+    // El backend exige fecha futura (@Future); el mínimo evita elegir una pasada desde el calendario
+    formulario.elements.dateTime.min = fechaParaCampo(new Date());
+    if (taller) {
+        formulario.dataset.id = String(Number(taller.id));
+        // Se asigna con .value (no dentro del HTML): así el texto del servidor nunca se interpreta como HTML
+        for (const { nombre } of CAMPOS_TALLER) {
+            formulario.elements[nombre].value = nombre === 'dateTime' ? String(taller.dateTime).slice(0, 16) : taller[nombre];
+        }
+    }
+    dialogoTaller.showModal();
+}
+
+function limpiarErroresDeCampo(formulario) {
+    for (const parrafo of formulario.querySelectorAll('[data-error-campo]')) {
+        parrafo.hidden = true;
+        parrafo.textContent = '';
+    }
+    for (const control of formulario.querySelectorAll('[aria-invalid]')) control.removeAttribute('aria-invalid');
+}
+
+function mostrarErroresDeCampo(formulario, errores) {
+    for (const [campo, mensaje] of Object.entries(errores ?? {})) {
+        const parrafo = formulario.querySelector(`[data-error-campo="${CSS.escape(campo)}"]`);
+        if (!parrafo) continue;
+        parrafo.textContent = mensaje;
+        parrafo.hidden = false;
+        formulario.elements[campo]?.setAttribute('aria-invalid', 'true');
+    }
+}
+
+async function guardarTaller(formulario) {
+    limpiarErroresDeCampo(formulario);
+    if (!formulario.reportValidity()) return;
+
+    const datos = new FormData(formulario);
+    const capacidad = String(datos.get('maxCapacity')).trim();
+    const cuerpo = {
+        title: datos.get('title'),
+        description: datos.get('description'),
+        mentorName: datos.get('mentorName'),
+        category: datos.get('category'),
+        dateTime: datos.get('dateTime'),
+        maxCapacity: capacidad === '' ? null : Number(capacidad),
+    };
+    const id = formulario.dataset.id;
+    const boton = formulario.querySelector('[type="submit"]');
+    const token = obtenerToken();
+    boton.disabled = true;
+
+    try {
+        await (id ? put(`/api/workshops/${id}`, cuerpo) : post('/api/workshops', cuerpo));
+        if (obtenerToken() !== token) return;
+        dialogoTaller.close();
+        mostrarAlerta(id ? 'Taller actualizado.' : 'Taller creado.', 'exito');
+        await cargarTalleres();
+    } catch (error) {
+        // api.js ya mostró con mostrarAlerta el message del servidor; aquí se marca cada campo rechazado
+        mostrarErroresDeCampo(formulario, error.erroresPorCampo);
+    } finally {
+        boton.disabled = false;
+    }
 }
 
 async function verAsistentes(id, titulo) {
@@ -164,9 +285,23 @@ seccion.addEventListener('click', async (evento) => {
         await cargarTalleres();
     } else if (boton.hasAttribute('data-inscribir') && obtenerUsuario()?.role === 'USER') {
         await cambiarInscripcion(Number(boton.dataset.inscribir), false, boton);
+    } else if (boton.hasAttribute('data-nuevo-taller')) {
+        abrirFormularioTaller();
+    } else if (boton.hasAttribute('data-editar')) {
+        const taller = talleresVisibles.get(Number(boton.dataset.editar));
+        if (taller) abrirFormularioTaller(taller);
     } else if (boton.hasAttribute('data-asistentes')) {
         await verAsistentes(Number(boton.dataset.asistentes), boton.closest('article').querySelector('h2').textContent);
     }
+});
+
+dialogoTaller.addEventListener('click', (evento) => {
+    if (evento.target.closest('[data-cerrar-formulario]')) dialogoTaller.close();
+});
+
+dialogoTaller.addEventListener('submit', async (evento) => {
+    evento.preventDefault();
+    await guardarTaller(evento.target);
 });
 
 seccion.addEventListener('submit', (evento) => {
@@ -198,4 +333,7 @@ window.addEventListener('sesion-cerrada', () => {
     seccion.replaceChildren();
     if (dialogo.open) dialogo.close();
     dialogo.replaceChildren();
+    if (dialogoTaller.open) dialogoTaller.close();
+    dialogoTaller.replaceChildren();
+    talleresVisibles.clear();
 });
