@@ -17,8 +17,9 @@ document.body.append(dialogoTaller);
 let carga = 0;
 
 const ESTADOS = ['PROGRAMADO', 'EN_CURSO', 'FINALIZADO', 'CANCELADO'];
-const FILTROS_INICIALES = { status: '', category: '' };
+const FILTROS_INICIALES = { status: '', category: '', search: '' };
 let filtros = { ...FILTROS_INICIALES };
+let paginaActual = 0;
 let esperaFiltros;
 const talleresVisibles = new Map();
 
@@ -110,8 +111,17 @@ function prepararSeccion() {
                 <label for="filtro-categoria-talleres">Categoría</label>
                 <input type="search" id="filtro-categoria-talleres" name="category" maxlength="80" placeholder="Ej. Backend">
             </div>
+            <div class="campo">
+                <label for="filtro-busqueda-talleres">Buscar</label>
+                <input type="search" id="filtro-busqueda-talleres" name="search" maxlength="100" placeholder="Título o mentor">
+            </div>
         </form>
-        <div data-resultados aria-live="polite"></div>`;
+        <div data-resultados aria-live="polite"></div>
+        <nav class="paginacion" data-paginacion aria-label="Páginas del catálogo" hidden>
+            <button type="button" class="boton boton--secundario boton--pequeno" data-pagina-anterior>Anterior</button>
+            <span data-texto-pagina></span>
+            <button type="button" class="boton boton--secundario boton--pequeno" data-pagina-siguiente>Siguiente</button>
+        </nav>`;
 
     const formulario = seccion.querySelector('[data-filtros]');
     for (const [nombre, valor] of Object.entries(filtros)) {
@@ -126,8 +136,27 @@ function rutaCatalogo() {
     for (const [nombre, valor] of Object.entries(filtros)) {
         if (String(valor).trim() !== '') parametros.set(nombre, String(valor).trim());
     }
-    const consulta = parametros.toString();
-    return consulta ? `/api/workshops?${consulta}` : '/api/workshops';
+    parametros.set('page', String(paginaActual));
+    return `/api/workshops?${parametros}`;
+}
+
+function actualizarPaginacion(pagina) {
+    const navegacion = seccion.querySelector('[data-paginacion]');
+    if (!navegacion) return;
+    const totalPaginas = Math.max(Number(pagina?.totalPages) || 0, 1);
+    const actual = Number(pagina?.page) || 0;
+
+    navegacion.hidden = !pagina || Number(pagina.totalElements) === 0;
+    navegacion.querySelector('[data-texto-pagina]').textContent = `Página ${actual + 1} de ${totalPaginas}`;
+    navegacion.querySelector('[data-pagina-anterior]').disabled = actual === 0;
+    navegacion.querySelector('[data-pagina-siguiente]').disabled = actual + 1 >= totalPaginas;
+}
+
+function irAPagina(numero) {
+    if (numero < 0) return;
+    paginaActual = numero;
+    for (const boton of seccion.querySelectorAll('[data-paginacion] button')) boton.disabled = true;
+    cargarTalleres();
 }
 
 async function cargarTalleres() {
@@ -148,6 +177,12 @@ async function cargarTalleres() {
 
         // El backend responde una página ({ content, page, totalPages... }), ya no una lista
         const talleres = pagina.content;
+        // Si la página quedó vacía (por ejemplo, se cambió el estado del último taller de la página), se retrocede
+        if (talleres.length === 0 && pagina.totalPages > 0 && paginaActual >= pagina.totalPages) {
+            irAPagina(pagina.totalPages - 1);
+            return;
+        }
+        actualizarPaginacion(pagina);
         talleresVisibles.clear();
         for (const taller of talleres) talleresVisibles.set(taller.id, taller);
         const inscritos = new Set(inscripciones.map(({ workshopId }) => workshopId));
@@ -156,7 +191,10 @@ async function cargarTalleres() {
             <div class="tarjetas">${talleres.map((taller) => tarjetaTaller(taller, rol, inscritos.has(taller.id))).join('')}</div>` :
             `<p class="estado-vacio">${hayFiltros ? 'Ningún taller coincide con los filtros.' : 'Todavía no hay talleres publicados.'}</p>`;
     } catch {
-        if (turno === carga) resultados.innerHTML = '<p class="estado-vacio">No se pudieron cargar los talleres. Intenta actualizar.</p>';
+        if (turno === carga) {
+            resultados.innerHTML = '<p class="estado-vacio">No se pudieron cargar los talleres. Intenta actualizar.</p>';
+            actualizarPaginacion(null);
+        }
     } finally {
         // Solo la consulta más reciente quita el aviso de carga; una respuesta vieja no debe hacerlo
         if (turno === carga) resultados.removeAttribute('aria-busy');
@@ -166,7 +204,13 @@ async function cargarTalleres() {
 function aplicarFiltros(inmediato) {
     const formulario = seccion.querySelector('[data-filtros]');
     if (!formulario) return;
-    filtros = { ...filtros, status: formulario.elements.status.value, category: formulario.elements.category.value };
+    filtros = {
+        status: formulario.elements.status.value,
+        category: formulario.elements.category.value,
+        search: formulario.elements.search.value,
+    };
+    // Con otros filtros cambia el total de páginas: siempre se vuelve a la primera
+    paginaActual = 0;
 
     clearTimeout(esperaFiltros);
     // Al escribir se espera una pausa breve para no consultar al servidor en cada tecla
@@ -325,6 +369,10 @@ seccion.addEventListener('click', async (evento) => {
         await cargarTalleres();
     } else if (boton.hasAttribute('data-inscribir') && obtenerUsuario()?.role === 'USER') {
         await cambiarInscripcion(Number(boton.dataset.inscribir), false, boton);
+    } else if (boton.hasAttribute('data-pagina-anterior')) {
+        irAPagina(paginaActual - 1);
+    } else if (boton.hasAttribute('data-pagina-siguiente')) {
+        irAPagina(paginaActual + 1);
     } else if (boton.hasAttribute('data-nuevo-taller')) {
         abrirFormularioTaller();
     } else if (boton.hasAttribute('data-editar')) {
@@ -371,6 +419,7 @@ window.addEventListener('sesion-cerrada', () => {
     carga++;
     clearTimeout(esperaFiltros);
     filtros = { ...FILTROS_INICIALES };
+    paginaActual = 0;
     seccion.replaceChildren();
     if (dialogo.open) dialogo.close();
     dialogo.replaceChildren();
