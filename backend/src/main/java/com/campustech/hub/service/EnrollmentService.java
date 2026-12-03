@@ -41,8 +41,8 @@ public class EnrollmentService {
     @Transactional
     public EnrollmentResponse enroll(Long workshopId, String email) {
 
+        User user = findUserForUpdate(email);
         Workshop workshop = findWorkshopForUpdate(workshopId);
-        User user = findUserByEmail(email);
 
         validateWorkshopStatus(workshop);
 
@@ -53,6 +53,11 @@ public class EnrollmentService {
 
         if (!workshop.tieneCuposDisponibles()) {
             throw new WorkshopFullException();
+        }
+
+        if (enrollmentRepository.existsByUserIdAndWorkshopStatusAndWorkshopDateTime(
+                user.getId(), WorkshopStatus.PROGRAMADO, workshop.getDateTime())) {
+            throw new BusinessRuleException("Ya tienes otro taller programado en ese horario");
         }
 
         workshop.ocuparCupo();
@@ -73,8 +78,8 @@ public class EnrollmentService {
     @Transactional
     public void cancel(Long workshopId, String email) {
 
+        User user = findUserForUpdate(email);
         Workshop workshop = findWorkshopForUpdate(workshopId);
-        User user = findUserByEmail(email);
 
         validateWorkshopStatus(workshop);
 
@@ -125,6 +130,11 @@ public class EnrollmentService {
         return workshopRepository.findByIdForUpdate(workshopId)
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "Taller no encontrado"));
+    }
+
+    private User findUserForUpdate(String email) {
+        return userRepository.findByEmailForUpdate(email)
+                .orElseThrow(() -> new ResourceNotFoundException("Usuario no encontrado"));
     }
 
     // Buscar al usuario mediante su correo electrónico.
