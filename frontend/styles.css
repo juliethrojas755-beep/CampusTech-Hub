@@ -597,6 +597,26 @@ select:focus {
     margin-bottom: 1rem;
 }
 
+.tarjeta-inscripcion {
+    display: flex;
+    flex-direction: column;
+    gap: 0.8rem;
+    overflow-wrap: anywhere;
+}
+
+.tarjeta-inscripcion h2 { font-size: 1.3rem; }
+.tarjeta-inscripcion > button { align-self: flex-start; }
+.acciones-taller { margin-top: auto; }
+
+.dialogo-asistentes {
+    margin: auto;
+    color: var(--texto);
+    width: min(44rem, calc(100% - 2rem));
+}
+
+.dialogo-asistentes::backdrop { background: rgb(5 9 19 / 75%); }
+.tabla-asistentes { overflow-x: auto; }
+
 .texto-suave { color: var(--texto-suave); }
 .espaciado { margin-bottom: 1.75rem; }
 
