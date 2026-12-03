@@ -1,4 +1,4 @@
-import { get, post, put } from './api.js';
+import { get, patch, post, put } from './api.js';
 import { botonActualizar, cambiarInscripcion, listarInscripciones, mostrarFecha } from './enrollments.js';
 import { obtenerToken, obtenerUsuario } from './session.js';
 import { escaparHtml, mostrarAlerta } from './ui.js';
@@ -32,11 +32,27 @@ const CAMPOS_TALLER = [
     { nombre: 'maxCapacity', etiqueta: 'Capacidad máxima', tipo: 'number', limites: 'min="1" max="500" step="1"' },
 ];
 const ESTADOS_SIN_EDICION = new Set(['FINALIZADO', 'CANCELADO']);
+// Copia de WorkshopStatus.canTransitionTo: solo se ofrecen los cambios que el backend acepta
+const TRANSICIONES = {
+    PROGRAMADO: ['EN_CURSO', 'CANCELADO'],
+    EN_CURSO: ['FINALIZADO', 'CANCELADO'],
+    FINALIZADO: [],
+    CANCELADO: [],
+};
+const estadosPendientes = new Set();
 
 // El backend responde 409 si se edita un taller FINALIZADO o CANCELADO; aquí ni siquiera se ofrece el botón
 function accionesAdmin(taller) {
-    if (ESTADOS_SIN_EDICION.has(taller.status)) return '';
-    return ` <button type="button" class="boton boton--secundario" data-editar="${Number(taller.id)}">Editar</button>`;
+    const id = Number(taller.id);
+    const editar = ESTADOS_SIN_EDICION.has(taller.status) ? ''
+        : `<button type="button" class="boton boton--secundario" data-editar="${id}">Editar</button>`;
+    const destinos = TRANSICIONES[taller.status] ?? [];
+    const cambiarEstado = destinos.length === 0 ? '' : `
+        <select class="selector-estado" data-cambiar-estado="${id}" aria-label="Cambiar estado del taller">
+            <option value="">Cambiar estado…</option>
+            ${destinos.map((destino) => `<option value="${destino}">${destino.replaceAll('_', ' ')}</option>`).join('')}
+        </select>`;
+    return editar + cambiarEstado;
 }
 
 function tarjetaTaller(taller, rol, inscrito) {
@@ -245,6 +261,28 @@ async function guardarTaller(formulario) {
     }
 }
 
+async function cambiarEstado(selector) {
+    const id = Number(selector.dataset.cambiarEstado);
+    const destino = selector.value;
+    const token = obtenerToken();
+    if (!destino || estadosPendientes.has(id) || obtenerUsuario()?.role !== 'ADMIN') return;
+
+    estadosPendientes.add(id);
+    selector.disabled = true;
+    try {
+        await patch(`/api/workshops/${id}/status`, { status: destino });
+        if (obtenerToken() === token) mostrarAlerta(`Estado cambiado a ${destino.replaceAll('_', ' ')}.`, 'exito');
+    } catch {
+        // api.js ya mostró el message del servidor (por ejemplo, el 409 de una transición no permitida)
+    } finally {
+        estadosPendientes.delete(id);
+        selector.disabled = false;
+        selector.value = '';
+    }
+    // Se recarga también tras un 409: el taller pudo cambiar de estado en otra pestaña
+    if (obtenerToken() === token) await cargarTalleres();
+}
+
 async function verAsistentes(id, titulo) {
     if (obtenerUsuario()?.role !== 'ADMIN' || dialogo.open) return;
 
@@ -314,8 +352,9 @@ seccion.addEventListener('input', (evento) => {
     if (evento.target.closest('[data-filtros]') && evento.target.type === 'search') aplicarFiltros(false);
 });
 
-seccion.addEventListener('change', (evento) => {
+seccion.addEventListener('change', async (evento) => {
     if (evento.target.closest('[data-filtros]') && evento.target.tagName === 'SELECT') aplicarFiltros(true);
+    if (evento.target.matches('[data-cambiar-estado]')) await cambiarEstado(evento.target);
 });
 
 window.addEventListener('inscripciones-actualizadas', () => {

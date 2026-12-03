@@ -789,3 +789,17 @@ select:focus {
 @media (max-width: 640px) {
     .formulario.formulario-taller { grid-template-columns: minmax(0, 1fr); }
 }
+
+.selector-estado {
+    min-height: 40px;
+    padding: 0.35rem 0.7rem;
+    color: var(--texto);
+    background: var(--superficie-fuerte);
+    border: 1px solid var(--borde);
+    border-radius: 10px;
+    font: inherit;
+    font-size: 0.88rem;
+}
+
+.selector-estado:focus-visible { outline: 2px solid rgba(167, 139, 250, 0.7); outline-offset: 2px; }
+.selector-estado option { color: #0b1020; }
