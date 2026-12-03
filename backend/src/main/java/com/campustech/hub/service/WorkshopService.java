@@ -60,7 +60,7 @@ public class WorkshopService {
     // Sin save(): la entidad está gestionada dentro de la transacción y Hibernate guarda los cambios al confirmar
     @Transactional
     public WorkshopResponse actualizar(Long id, WorkshopRequest request) {
-        Workshop taller = buscarPorId(id);
+        Workshop taller = buscarParaModificar(id);
         WorkshopStatus estado = taller.getStatus();
 
         if (estado == WorkshopStatus.FINALIZADO || estado == WorkshopStatus.CANCELADO) {
@@ -84,7 +84,7 @@ public class WorkshopService {
 
     @Transactional
     public WorkshopResponse cambiarEstado(Long id, WorkshopStatusRequest request) {
-        Workshop taller = buscarPorId(id);
+        Workshop taller = buscarParaModificar(id);
         WorkshopStatus actual = taller.getStatus();
         WorkshopStatus destino = request.status();
 
@@ -94,6 +94,13 @@ public class WorkshopService {
 
         taller.cambiarEstado(destino);
         return WorkshopMapper.toResponse(taller);
+    }
+
+    // Bloquea la fila hasta el fin de la transacción: una edición y una inscripción al mismo taller se ejecutan
+    // en orden, así nadie valida los cupos o el estado con datos que otra transacción está cambiando
+    private Workshop buscarParaModificar(Long id) {
+        return workshopRepository.findByIdForUpdate(id)
+                .orElseThrow(() -> new ResourceNotFoundException("No existe un taller con ID " + id));
     }
 
     private Workshop buscarPorId(Long id) {
