@@ -31,7 +31,11 @@ function tarjetaTaller(taller, rol, inscrito) {
             <h2>${escaparHtml(taller.title)}</h2>
             <p class="texto-suave">${escaparHtml(taller.description)}</p>
             <p>${mostrarFecha(taller.dateTime)} · ${escaparHtml(taller.mentorName)}</p>
-            <p><strong>${Number(taller.availableSlots)}</strong> de ${Number(taller.maxCapacity)} cupos disponibles</p>
+            <dl class="cupos-taller">
+                <div><dt>Cupos</dt><dd>${Number(taller.maxCapacity)}</dd></div>
+                <div><dt>Ocupados</dt><dd>${Number(taller.occupiedSlots)}</dd></div>
+                <div><dt>Disponibles</dt><dd>${Number(taller.availableSlots)}</dd></div>
+            </dl>
             <div class="acciones-taller">${accion}</div>
         </article>`;
 }

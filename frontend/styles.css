@@ -742,3 +742,23 @@ select:focus {
         scroll-behavior: auto !important;
     }
 }
+
+/* Talleres: catálogo, filtros, formulario y paginación */
+.cupos-taller {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.5rem;
+    margin: 0;
+}
+
+.cupos-taller > div {
+    padding: 0.5rem 0.25rem;
+    text-align: center;
+    background: var(--superficie-fuerte);
+    border: 1px solid var(--borde);
+    border-radius: 10px;
+}
+
+/* Sin mayúsculas ni corte libre: la tarjeta usa overflow-wrap: anywhere y partía "Disponibles" a mitad de palabra */
+.cupos-taller dt { font-size: 0.75rem; color: var(--texto-suave); overflow-wrap: normal; }
+.cupos-taller dd { margin: 0.15rem 0 0; font-size: 1.15rem; font-weight: 700; }
