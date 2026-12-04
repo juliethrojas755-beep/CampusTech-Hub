@@ -90,6 +90,24 @@ junto al [diagrama entidad-relación](database/diagrama-er.png).
 4. Crear `backend/.env` a partir de `backend/.env.example` (la aplicación lo encuentra tanto si IntelliJ ejecuta desde la raíz como desde `backend/`).
 5. Ejecutar la clase `CampusTechHubApplication`.
 
+## Cómo cargar los talleres de prueba
+
+Con el esquema de `campustech_hub` creado y el cliente `mysql` instalado, abre una terminal en la raíz del repositorio. Sustituye `mi_usuario` por tu usuario local de MySQL. El cliente te pedirá la contraseña.
+
+En Bash o en el símbolo del sistema de Windows (CMD):
+
+```sh
+mysql --default-character-set=utf8mb4 -u mi_usuario -p campustech_hub < database/datos-prueba.sql
+```
+
+En PowerShell, abre el cliente con `mysql --default-character-set=utf8mb4 -u mi_usuario -p campustech_hub` y ejecuta esta instrucción en el indicador `mysql>`:
+
+```sql
+SOURCE database/datos-prueba.sql;
+```
+
+El script carga ocho talleres, dos por estado, y conserva los registros existentes al repetir la carga. Para demostrar el error 409 por taller lleno, usa **Demo: Introducción a Git**, que comienza con un cupo libre. Los usuarios y las inscripciones se crean durante la demostración.
+
 ## Cómo abrir el frontend
 
 Abrir `frontend/index.html` con la extensión Live Server de VS Code (`http://127.0.0.1:5500`).
