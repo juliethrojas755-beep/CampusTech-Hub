@@ -1,8 +1,11 @@
 package com.campustech.hub.controller;
 
 import com.campustech.hub.dto.EnrollmentResponse;
+import com.campustech.hub.exception.ErrorResponse;
 import com.campustech.hub.service.EnrollmentService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -118,7 +121,20 @@ public class EnrollmentController {
     }
 
     @GetMapping(value = "/workshops/{workshopId}/enrollments/export", produces = "text/csv")
-    @Operation(summary = "Descargar el CSV de asistentes de un taller. Solo ADMIN")
+    @Operation(summary = "Descargar el CSV de asistentes de un taller",
+            description = "Genera un archivo CSV con los asistentes inscritos en el taller. Solo ADMIN.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Archivo CSV generado correctamente",
+                    content = @Content(mediaType = "text/csv", schema = @Schema(type = "string", format = "binary"))),
+            @ApiResponse(responseCode = "400", description = "ID de taller inválido",
+                    content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponse.class))),
+            @ApiResponse(responseCode = "401", description = "Token ausente o inválido",
+                    content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponse.class))),
+            @ApiResponse(responseCode = "403", description = "El usuario no tiene rol ADMIN",
+                    content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponse.class))),
+            @ApiResponse(responseCode = "404", description = "Taller no encontrado",
+                    content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponse.class)))
+    })
     public ResponseEntity<byte[]> exportAttendees(@PathVariable("workshopId") Long workshopId) {
         StringBuilder csv = new StringBuilder("nombre,email,fecha de inscripción\r\n");
         for (EnrollmentResponse attendee : enrollmentService.attendeesByWorkshop(workshopId)) {
