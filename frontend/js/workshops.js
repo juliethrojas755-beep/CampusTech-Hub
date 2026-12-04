@@ -337,9 +337,27 @@ async function verAsistentes(id, titulo) {
             <h2 id="titulo-asistentes">Asistentes de ${escaparHtml(titulo)}</h2>
             <form method="dialog"><button class="boton boton--secundario boton--pequeno" autofocus>Cerrar</button></form>
         </header>
+        <button type="button" class="boton boton--secundario" data-exportar>Descargar CSV</button>
         <div data-asistentes-lista aria-live="polite" aria-busy="true"><p>Cargando asistentes…</p></div>`;
     const lista = dialogo.querySelector('[data-asistentes-lista]');
     const token = obtenerToken();
+    const descargar = dialogo.querySelector('[data-exportar]');
+    descargar.addEventListener('click', async () => {
+        descargar.disabled = true;
+        try {
+            const csv = await get(`/api/workshops/${id}/enrollments/export`);
+            if (obtenerToken() !== token || !descargar.isConnected || !dialogo.open) return;
+            const enlace = document.createElement('a');
+            enlace.href = URL.createObjectURL(csv);
+            enlace.download = `asistentes-${id}.csv`;
+            enlace.click();
+            setTimeout(() => URL.revokeObjectURL(enlace.href), 1000);
+        } catch {
+            // El cliente HTTP muestra el motivo del error.
+        } finally {
+            descargar.disabled = false;
+        }
+    });
     dialogo.showModal();
 
     try {

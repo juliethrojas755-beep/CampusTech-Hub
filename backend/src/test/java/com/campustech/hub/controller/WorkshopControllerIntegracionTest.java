@@ -14,6 +14,10 @@ import org.springframework.test.web.servlet.ResultActions;
 
 import java.time.LocalDateTime;
 import java.util.UUID;
+import java.util.List;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsInAnyOrder;
@@ -216,6 +220,66 @@ class WorkshopControllerIntegracionTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.occupiedSlots").value(3))
                 .andExpect(jsonPath("$.availableSlots").value(0));
+    }
+
+    @Test
+    void choqueDeHorarioYExportacionDeAsistentes() throws Exception {
+        LocalDateTime hora = LocalDateTime.now().plusDays(7).withNano(0);
+        long primero = workshopRepository.save(new Workshop("Java", "QA", "Ana", "QA", hora, 1)).getId();
+        long segundo = workshopRepository.save(new Workshop("SQL", "QA", "Ana", "QA", hora, 1)).getId();
+        String usuario = "Bearer " + tokenDeUsuarioNuevo();
+        String exportar = "/api/workshops/" + primero + "/enrollments/export";
+        mockMvc.perform(post("/api/workshops/{id}/enroll", primero).header("Authorization", usuario))
+                .andExpect(status().isCreated());
+        mockMvc.perform(post("/api/workshops/{id}/enroll", segundo).header("Authorization", usuario))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").value("Ya tienes otro taller programado en ese horario"));
+        mockMvc.perform(get(exportar)).andExpect(status().isUnauthorized());
+        mockMvc.perform(get(exportar).header("Authorization", usuario)).andExpect(status().isForbidden());
+        var csv = mockMvc.perform(get(exportar).header("Authorization", "Bearer " + tokenAdmin))
+                .andExpect(status().isOk()).andReturn().getResponse();
+        org.junit.jupiter.api.Assertions.assertEquals("attachment; filename=\"asistentes-" + primero + ".csv\"",
+                csv.getHeader("Content-Disposition"));
+        org.junit.jupiter.api.Assertions.assertTrue(csv.getContentAsString().startsWith(
+                "nombre,email,fecha de inscripción\r\n\"Estudiante\","));
+        cambiarEstado(primero, "EN_CURSO").andExpect(status().isOk());
+        mockMvc.perform(post("/api/workshops/{id}/enroll", segundo).header("Authorization", usuario))
+                .andExpect(status().isCreated());
+    }
+
+    @Test
+    void dosUsuariosCompitenPorElUltimoCupo() throws Exception {
+        long id = idDe(crearTaller(tokenAdmin, "Último cupo", categoriaUnica(), 8, 1));
+        comprobarReservasSimultaneas(id, tokenDeUsuarioNuevo(), id, tokenDeUsuarioNuevo());
+        org.junit.jupiter.api.Assertions.assertEquals(0, workshopRepository.findById(id).orElseThrow().getAvailableSlots());
+    }
+
+    @Test
+    void mismoUsuarioSolicitaDosTalleresSimultaneos() throws Exception {
+        LocalDateTime hora = LocalDateTime.now().plusDays(9).withNano(0);
+        long a = workshopRepository.save(new Workshop("A", "QA", "Ana", "QA", hora, 1)).getId();
+        long b = workshopRepository.save(new Workshop("B", "QA", "Ana", "QA", hora, 1)).getId();
+        String token = tokenDeUsuarioNuevo();
+        comprobarReservasSimultaneas(a, token, b, token);
+        int disponibles = workshopRepository.findById(a).orElseThrow().getAvailableSlots()
+                + workshopRepository.findById(b).orElseThrow().getAvailableSlots();
+        org.junit.jupiter.api.Assertions.assertEquals(1, disponibles);
+    }
+
+    private void comprobarReservasSimultaneas(long a, String tokenA, long b, String tokenB) throws Exception {
+        var inicio = new CyclicBarrier(2);
+        try (var executor = Executors.newFixedThreadPool(2)) {
+            var primera = executor.submit(() -> reservarAlMismoTiempo(inicio, a, tokenA));
+            var segunda = executor.submit(() -> reservarAlMismoTiempo(inicio, b, tokenB));
+            var estados = List.of(primera.get(15, TimeUnit.SECONDS), segunda.get(15, TimeUnit.SECONDS));
+            org.junit.jupiter.api.Assertions.assertEquals(List.of(201, 409), estados.stream().sorted().toList());
+        }
+    }
+
+    private int reservarAlMismoTiempo(CyclicBarrier inicio, long id, String token) throws Exception {
+        inicio.await(10, TimeUnit.SECONDS);
+        return mockMvc.perform(post("/api/workshops/{id}/enroll", id).header("Authorization", "Bearer " + token))
+                .andReturn().getResponse().getStatus();
     }
 
     private ResultActions editarTaller(long id, int capacidad) throws Exception {

@@ -6,7 +6,10 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import java.nio.charset.StandardCharsets;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -112,6 +115,32 @@ public class EnrollmentController {
         return ResponseEntity.ok(
                 enrollmentService.myEnrollments(
                         authentication.getName()));
+    }
+
+    @GetMapping(value = "/workshops/{workshopId}/enrollments/export", produces = "text/csv")
+    @Operation(summary = "Descargar el CSV de asistentes de un taller. Solo ADMIN")
+    public ResponseEntity<byte[]> exportAttendees(@PathVariable("workshopId") Long workshopId) {
+        StringBuilder csv = new StringBuilder("nombre,email,fecha de inscripción\r\n");
+        for (EnrollmentResponse attendee : enrollmentService.attendeesByWorkshop(workshopId)) {
+            csv.append(csvText(attendee.userName())).append(',')
+                    .append(csvText(attendee.userEmail())).append(',')
+                    .append(attendee.enrolledAt()).append("\r\n");
+        }
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                        "attachment; filename=\"asistentes-" + workshopId + ".csv\"")
+                .contentType(MediaType.parseMediaType("text/csv;charset=UTF-8"))
+                .body(csv.toString().getBytes(StandardCharsets.UTF_8));
+    }
+
+    private static String csvText(String value) {
+        // Evita que una hoja de cálculo interprete el texto como una fórmula.
+        String trimmed = value.stripLeading();
+        if ((!trimmed.isEmpty() && "=+-@".indexOf(trimmed.charAt(0)) >= 0)
+                || value.startsWith("\t") || value.startsWith("\r") || value.startsWith("\n")) {
+            value = "'" + value;
+        }
+        return "\"" + value.replace("\"", "\"\"") + "\"";
     }
 
     @GetMapping("/workshops/{workshopId}/enrollments")

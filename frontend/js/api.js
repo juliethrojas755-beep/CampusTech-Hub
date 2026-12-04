@@ -46,6 +46,9 @@ export async function request(method, url, body) {
     }
 
     if (respuesta.ok) {
+        if (respuesta.headers.get('Content-Type')?.split(';')[0] === 'text/csv') {
+            return respuesta.blob();
+        }
         return respuesta.status === 204 ? null : respuesta.json();
     }
 
