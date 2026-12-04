@@ -128,7 +128,7 @@ en el botón **Authorize** (esquema *Bearer JWT*).
 | Método y ruta | Rol | Resultado |
 |---|---|---|
 | `POST /api/workshops` | ADMIN | `201` con el taller en estado `PROGRAMADO` |
-| `GET /api/workshops?status=&category=` | ADMIN y USER | `200` con los talleres y sus cupos disponibles |
+| `GET /api/workshops?status=&category=&search=&page=&size=&sort=` | ADMIN y USER | `200` con un `PageResponse`: `content` (los talleres de la página con sus cupos), `page`, `size`, `totalElements` y `totalPages`. Todos los parámetros son opcionales |
 | `GET /api/workshops/{id}` | ADMIN y USER | `200` con el detalle del taller |
 | `PUT /api/workshops/{id}` | ADMIN | `200` con el taller actualizado |
 | `PATCH /api/workshops/{id}/status` | ADMIN | `200` con el nuevo estado |
@@ -182,6 +182,50 @@ Al arrancar con la base vacía se crea automáticamente un `ADMIN` con los valor
 | `admin@campustech.com` | `Admin12345*` |
 
 Cámbiala en tu `.env` y no uses estos valores fuera de pruebas.
+
+## Talleres
+
+**Responsable del módulo:** Julieth. El módulo permite crear, editar y cambiar el estado de los talleres, y consultar el catálogo con filtros, búsqueda y paginación. También incluye el manejo global de errores de la API.
+
+### Uso desde el navegador
+
+- **ADMIN.** En **Talleres**, pulsa **Nuevo taller** para crear uno; nace en estado `PROGRAMADO` y sin cupos ocupados. **Editar** abre el mismo formulario con los datos cargados; si el servidor rechaza un campo, el mensaje aparece junto a ese campo. El selector **Cambiar estado…** solo ofrece las transiciones permitidas. Los talleres `FINALIZADO` o `CANCELADO` no muestran **Editar** ni el selector.
+- **ADMIN y USER.** El catálogo muestra la categoría, el título, la descripción, la fecha, el mentor, los cupos totales, ocupados y disponibles, y el estado con su color. Arriba se filtra por estado y categoría, y se busca por título o mentor. Los botones **Anterior** y **Siguiente** muestran "Página X de Y", y al cambiar un filtro se vuelve a la primera página.
+
+### Reglas de negocio
+
+- **Estados.** `WorkshopStatus.canTransitionTo` solo permite `PROGRAMADO → EN_CURSO → FINALIZADO`, y pasar a `CANCELADO` desde `PROGRAMADO` o `EN_CURSO`. Cualquier otro cambio, incluido pasar al mismo estado, devuelve `409`. `FINALIZADO` y `CANCELADO` son estados finales.
+- **Edición.** No se puede editar un taller `FINALIZADO` o `CANCELADO`, ni bajar `maxCapacity` por debajo de los cupos ya ocupados. Ambos casos devuelven `409`. La fecha debe ser futura (`@Future`); si no lo es, la respuesta es `400` con el detalle en `fieldErrors`.
+- **Concurrencia.** Editar y cambiar el estado cargan el taller con `findByIdForUpdate` (bloqueo `PESSIMISTIC_WRITE`), el mismo método que usan las inscripciones. Así, una edición y una reserva sobre el mismo taller se ejecutan en orden. Las consultas no bloquean.
+- **Base de datos.** La tabla `workshops` tiene un `CHECK` que exige `occupied_slots >= 0` y `occupied_slots <= max_capacity`, como segunda barrera además de las validaciones en Java.
+
+### Paginación y búsqueda
+
+Por defecto, `GET /api/workshops` devuelve la página `0` con `10` talleres, ordenados por `dateTime,asc`; el `id` desempata para que el orden sea estable.
+
+| Parámetro | Valores válidos |
+|---|---|
+| `status` | `PROGRAMADO`, `EN_CURSO`, `FINALIZADO` o `CANCELADO` |
+| `category` | Categoría exacta, sin distinguir mayúsculas. Vacía o con solo espacios equivale a no filtrar |
+| `search` | Texto contenido en el título o en el nombre del mentor, sin distinguir mayúsculas. `%` y `_` se buscan como texto literal |
+| `page` | `0` o mayor |
+| `size` | De `1` a `50` |
+| `sort` | `dateTime`, `title` o `category`, seguido de `,asc` o `,desc`; sin dirección se usa `asc` |
+
+Un `page`, `size` o `sort` fuera de estos valores devuelve `400` con un mensaje que explica el valor aceptado, nunca `500`.
+
+### Pruebas del módulo
+
+- **`WorkshopServiceTest`** (JUnit 5 y Mockito, sin levantar Spring): crear deja el taller `PROGRAMADO` y sin cupos ocupados; un ID inexistente lanza `ResourceNotFoundException`; una transición prohibida y una capacidad menor que los cupos ocupados lanzan `BusinessRuleException` sin guardar nada; editar y cambiar el estado usan `findByIdForUpdate`; un orden no permitido se rechaza sin consultar la base.
+- **`WorkshopControllerIntegracionTest`** (`@SpringBootTest` con MockMvc y H2, usando el login real): crear como ADMIN (`201`) y como USER (`403`), sin token (`401`), taller inexistente (`404`), datos inválidos (`400` con `fieldErrors`), filtros, edición y cambio de estado, transiciones permitidas y prohibidas, reglas de edición, paginación, búsqueda y parámetros de paginación inválidos (`400`). El mismo archivo incluye las pruebas de inscripciones de Juliana.
+- **`WorkshopStatusTest`**: revisa las 16 combinaciones de origen y destino de la máquina de estados.
+- **`GlobalExceptionHandlerTest`** (MockMvc standalone): el formato estándar de error y cada código del manejador global (`400`, `401`, `403`, `404`, `409` y `500` sin traza interna), y que respeta el `405` y el `415` de Spring.
+
+Para correr solo estas pruebas, desde `backend/`:
+
+```bash
+mvn test -Dtest='WorkshopServiceTest,WorkshopControllerIntegracionTest,WorkshopStatusTest,GlobalExceptionHandlerTest'
+```
 
 ## Inscripciones a talleres
 
