@@ -3,7 +3,7 @@
 Plataforma web para publicar talleres y mentorías técnicas e inscribirse en ellos.
 API REST con Spring Boot y cliente web en HTML, CSS y JavaScript puro.
 
-> README mínimo de la Fase 0. La versión completa (integrantes, endpoints, capturas) se agrega en la Fase 5.
+> Para reservar un cupo, consultar asistentes o exportar el CSV, ve a [Inscripciones a talleres](#inscripciones-a-talleres).
 
 ## Estructura
 
@@ -64,3 +64,40 @@ Cámbiala en tu `.env` y no uses estos valores fuera de pruebas.
 ## Cómo abrir el frontend
 
 Abrir `frontend/index.html` con la extensión Live Server de VS Code (`http://127.0.0.1:5500`).
+
+## Inscripciones a talleres
+
+**Responsable del módulo:** Juliana. El módulo permite reservar y liberar cupos, consultar inscripciones y descargar la lista de asistentes de un taller.
+
+### Uso desde el navegador
+
+- **USER.** En **Talleres**, elige un taller programado con cupos y pulsa **Inscribirme**. La reserva aparece en **Mis inscripciones**. Para liberar el cupo, pulsa **Cancelar inscripción** y confirma mientras el taller siga programado.
+- **ADMIN.** En **Talleres**, pulsa **Ver asistentes**. El listado muestra el nombre, el correo y la fecha de inscripción. **Descargar CSV** guarda esos mismos campos en un archivo UTF-8 llamado `asistentes-{id}.csv`.
+
+**Vista de un taller de prueba como ADMIN**
+
+![Tarjeta del taller con los cupos disponibles y el botón Ver asistentes](docs/inscripciones/taller.png)
+
+**Lista de asistentes del mismo taller**
+
+![Lista de dos asistentes de prueba y botón Descargar CSV](docs/inscripciones/asistentes.png)
+
+### API de inscripciones
+
+Las cinco operaciones requieren el token JWT del rol indicado. Se pueden probar desde [Swagger local](http://localhost:8080/swagger-ui/index.html).
+
+| Método y ruta | Rol | Resultado |
+|---|---|---|
+| `POST /api/workshops/{workshopId}/enroll` | USER | `201` con la inscripción. Ocupa un cupo. |
+| `DELETE /api/workshops/{workshopId}/enroll` | USER | `204` sin cuerpo. Libera un cupo. |
+| `GET /api/enrollments/my` | USER | `200` con las inscripciones propias. |
+| `GET /api/workshops/{workshopId}/enrollments` | ADMIN | `200` con los asistentes del taller. |
+| `GET /api/workshops/{workshopId}/enrollments/export` | ADMIN | `200` con el archivo CSV. |
+
+La API devuelve `401` si falta la autenticación y `403` si el rol carece de permiso. Reservar devuelve `409` si el taller está lleno, si ya existe la inscripción, si el taller no está programado o si la persona ya tiene otro taller programado con la misma fecha y hora de inicio. Cancelar también requiere que el taller esté programado. Un taller inexistente o una inscripción inexistente al cancelar devuelven `404`.
+
+### Pruebas del módulo
+
+Desde `backend/`, ejecuta `mvn test` para correr la suite automatizada. La validación de la fase 4 registró 82 pruebas aprobadas. En las pruebas con MySQL 8.0.46, dos solicitudes simultáneas por el último cupo devolvieron un `201` y un `409`. Ocurrió lo mismo cuando una persona intentó reservar dos talleres a la misma hora. En ambos casos se comprobó que solo se guardó la inscripción aceptada.
+
+En Chrome se descargó el CSV como ADMIN. Los nombres y correos coincidieron con los de la tabla y las fechas coincidieron con las devueltas por la API. El [registro de uso de IA](AI_USAGE.md) recoge los resultados de estas pruebas.
