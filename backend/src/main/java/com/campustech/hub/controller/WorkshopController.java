@@ -1,11 +1,13 @@
 package com.campustech.hub.controller;
 
+import com.campustech.hub.dto.PageResponse;
 import com.campustech.hub.dto.WorkshopRequest;
 import com.campustech.hub.dto.WorkshopResponse;
 import com.campustech.hub.dto.WorkshopStatusRequest;
 import com.campustech.hub.model.WorkshopStatus;
 import com.campustech.hub.service.WorkshopService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -21,8 +23,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-
-import java.util.List;
 
 @RestController
 @RequestMapping("/api/workshops")
@@ -48,18 +48,30 @@ public class WorkshopController {
     }
 
     @GetMapping
-    @Operation(summary = "Listar talleres",
-            description = "Ordenados por fecha, del más próximo al más lejano. Filtros opcionales: status "
-                    + "(PROGRAMADO, EN_CURSO, FINALIZADO, CANCELADO) y category (sin distinguir mayúsculas). "
-                    + "Disponible para USER y ADMIN")
+    @Operation(summary = "Listar talleres paginados",
+            description = "Filtros opcionales y combinables. Por defecto, del taller más próximo al más lejano, "
+                    + "10 por página. Disponible para USER y ADMIN")
     @ApiResponses({
-            @ApiResponse(responseCode = "200", description = "Listado de talleres"),
-            @ApiResponse(responseCode = "400", description = "Estado inválido"),
+            @ApiResponse(responseCode = "200", description = "Página de talleres"),
+            @ApiResponse(responseCode = "400", description = "Estado, página, tamaño u orden inválidos"),
             @ApiResponse(responseCode = "401", description = "Token ausente o inválido")
     })
-    public ResponseEntity<List<WorkshopResponse>> listar(@RequestParam(required = false) WorkshopStatus status,
-                                                         @RequestParam(required = false) String category) {
-        return ResponseEntity.ok(workshopService.listar(status, category));
+    public ResponseEntity<PageResponse<WorkshopResponse>> listar(
+            @Parameter(description = "Estado del taller: PROGRAMADO, EN_CURSO, FINALIZADO o CANCELADO")
+            @RequestParam(required = false) WorkshopStatus status,
+            @Parameter(description = "Categoría exacta, sin distinguir mayúsculas", example = "Backend")
+            @RequestParam(required = false) String category,
+            @Parameter(description = "Texto a buscar en el título o en el nombre del mentor, sin distinguir mayúsculas",
+                    example = "spring")
+            @RequestParam(required = false) String search,
+            @Parameter(description = "Número de página, empezando en 0", example = "0")
+            @RequestParam(defaultValue = "0") int page,
+            @Parameter(description = "Talleres por página, entre 1 y 50", example = "10")
+            @RequestParam(defaultValue = "10") int size,
+            @Parameter(description = "Campo y dirección: dateTime, title o category, seguido de asc o desc",
+                    example = "dateTime,asc")
+            @RequestParam(defaultValue = "dateTime,asc") String sort) {
+        return ResponseEntity.ok(workshopService.listar(status, category, search, page, size, sort));
     }
 
     @GetMapping("/{id}")

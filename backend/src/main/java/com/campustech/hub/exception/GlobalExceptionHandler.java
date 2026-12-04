@@ -48,6 +48,12 @@ public class GlobalExceptionHandler {
                 "La operación entra en conflicto con datos existentes", request);
     }
 
+    @ExceptionHandler(BadRequestException.class)
+    public ResponseEntity<ErrorResponse> manejarSolicitudInvalida(BadRequestException excepcion,
+                                                                  HttpServletRequest request) {
+        return responder(HttpStatus.BAD_REQUEST, excepcion.getMessage(), request);
+    }
+
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ErrorResponse> manejarValidacion(MethodArgumentNotValidException excepcion,
                                                            HttpServletRequest request) {

@@ -119,23 +119,24 @@ class WorkshopControllerIntegracionTest {
                         .param("category", categoria.toUpperCase())
                         .header("Authorization", "Bearer " + tokenUsuario))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[*].title", contains("Primero", "Segundo", "Tercero")));
+                .andExpect(jsonPath("$.content[*].title", contains("Primero", "Segundo", "Tercero")));
 
         mockMvc.perform(get("/api/workshops")
                         .param("status", "EN_CURSO")
                         .param("category", categoria)
                         .header("Authorization", "Bearer " + tokenUsuario))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$", hasSize(1)))
-                .andExpect(jsonPath("$[0].title").value("Segundo"));
+                .andExpect(jsonPath("$.content", hasSize(1)))
+                .andExpect(jsonPath("$.content[0].title").value("Segundo"));
 
         // Categoría en blanco = sin filtro de categoría: solo aplica el de estado
         mockMvc.perform(get("/api/workshops")
                         .param("status", "PROGRAMADO")
                         .param("category", "  ")
+                        .param("size", "50")
                         .header("Authorization", "Bearer " + tokenUsuario))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[?(@.category == '" + categoria + "')].title",
+                .andExpect(jsonPath("$.content[?(@.category == '" + categoria + "')].title",
                         containsInAnyOrder("Primero", "Tercero")));
     }
 
@@ -286,6 +287,83 @@ class WorkshopControllerIntegracionTest {
                 .header("Authorization", "Bearer " + tokenAdmin)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(JSON_TALLER.formatted("Editado", "Backend", fechaFutura(9), capacidad)));
+    }
+
+    @Test
+    void paginacion_devuelveLaPaginaPedidaConLosTotales() throws Exception {
+        String categoria = categoriaUnica();
+        for (int dia = 1; dia <= 5; dia++) {
+            crearTaller(tokenAdmin, "Sesión " + dia, categoria, dia, 10);
+        }
+
+        mockMvc.perform(get("/api/workshops")
+                        .param("category", categoria)
+                        .param("page", "1")
+                        .param("size", "2")
+                        .header("Authorization", "Bearer " + tokenAdmin))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[*].title", contains("Sesión 3", "Sesión 4")))
+                .andExpect(jsonPath("$.page").value(1))
+                .andExpect(jsonPath("$.size").value(2))
+                .andExpect(jsonPath("$.totalElements").value(5))
+                .andExpect(jsonPath("$.totalPages").value(3))
+                .andExpect(jsonPath("$.pageable").doesNotExist());
+
+        mockMvc.perform(get("/api/workshops")
+                        .param("category", categoria)
+                        .param("sort", "title,desc")
+                        .param("size", "2")
+                        .header("Authorization", "Bearer " + tokenAdmin))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[*].title", contains("Sesión 5", "Sesión 4")));
+    }
+
+    @Test
+    void busqueda_encuentraPorTituloOMentorSinDistinguirMayusculas() throws Exception {
+        String categoria = categoriaUnica();
+        crearTaller(tokenAdmin, "Introducción a Docker", categoria, 3, 10);
+        crearTaller(tokenAdmin, "Bases de datos", categoria, 4, 10);
+        crearTaller(tokenAdmin, "100% práctico", categoria, 5, 10);
+
+        mockMvc.perform(get("/api/workshops")
+                        .param("category", categoria)
+                        .param("search", "DOCKER")
+                        .header("Authorization", "Bearer " + tokenAdmin))
+                .andExpect(jsonPath("$.content[*].title", contains("Introducción a Docker")));
+
+        // Todos tienen la mentora "Ana Pérez": buscar por mentor los devuelve todos
+        mockMvc.perform(get("/api/workshops")
+                        .param("category", categoria)
+                        .param("search", "ana pér")
+                        .header("Authorization", "Bearer " + tokenAdmin))
+                .andExpect(jsonPath("$.totalElements").value(3));
+
+        // El % se busca como texto literal, no como comodín de LIKE
+        mockMvc.perform(get("/api/workshops")
+                        .param("category", categoria)
+                        .param("search", "%")
+                        .header("Authorization", "Bearer " + tokenAdmin))
+                .andExpect(jsonPath("$.content[*].title", contains("100% práctico")));
+    }
+
+    @Test
+    void parametrosDePaginacionInvalidos_responden400ConMensajeClaro() throws Exception {
+        mockMvc.perform(get("/api/workshops").param("sort", "password,asc")
+                        .header("Authorization", "Bearer " + tokenAdmin))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value(
+                        "Orden inválido: usa dateTime, title o category, seguido de asc o desc (por ejemplo dateTime,asc)"));
+        mockMvc.perform(get("/api/workshops").param("sort", "title,arriba")
+                        .header("Authorization", "Bearer " + tokenAdmin))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(get("/api/workshops").param("size", "51")
+                        .header("Authorization", "Bearer " + tokenAdmin))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("El tamaño de página debe estar entre 1 y 50"));
+        mockMvc.perform(get("/api/workshops").param("page", "-1")
+                        .header("Authorization", "Bearer " + tokenAdmin))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("El número de página no puede ser negativo"));
     }
 
     private ResultActions crearTaller(String token, String titulo, String categoria, int diasDesdeHoy,
