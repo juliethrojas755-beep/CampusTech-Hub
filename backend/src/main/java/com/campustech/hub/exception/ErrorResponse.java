@@ -7,7 +7,8 @@ import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.Map;
 
-// Mismo formato que ManejadorErroresSeguridad, así el frontend lee igual un 401 del filtro JWT que un 409 del servicio.
+// Cuerpo único de error de la API: lo construyen tanto GlobalExceptionHandler como ManejadorErroresSeguridad,
+// así el frontend lee igual un 401 del filtro JWT que un 409 del servicio.
 // NON_NULL: fieldErrors solo aparece en los 400 de validación
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record ErrorResponse(

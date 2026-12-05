@@ -283,7 +283,7 @@ Desde `backend/`:
 mvn clean test
 ```
 
-La suite completa son **92 pruebas** (JUnit 5, Mockito, MockMvc y pruebas de integración con
+La suite completa son **95 pruebas** (JUnit 5, Mockito, MockMvc y pruebas de integración con
 `@SpringBootTest` sobre H2), sin fallos ni errores.
 
 ## Integrantes del equipo
