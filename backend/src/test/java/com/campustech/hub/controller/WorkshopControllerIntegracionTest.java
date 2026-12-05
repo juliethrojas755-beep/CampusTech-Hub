@@ -5,6 +5,8 @@ import com.campustech.hub.repository.WorkshopRepository;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -22,6 +24,7 @@ import java.util.concurrent.TimeUnit;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.hasSize;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -245,6 +248,37 @@ class WorkshopControllerIntegracionTest {
         cambiarEstado(primero, "EN_CURSO").andExpect(status().isOk());
         mockMvc.perform(post("/api/workshops/{id}/enroll", segundo).header("Authorization", usuario))
                 .andExpect(status().isCreated());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"EN_CURSO", "FINALIZADO", "CANCELADO"})
+    void cancelarFueraDeProgramado_responde409YConservaReservaYCupo(String estado) throws Exception {
+        long id = idDe(crearTaller(tokenAdmin, "Reserva vigente", categoriaUnica(), 5, 2)
+                .andExpect(status().isCreated()));
+        String usuario = "Bearer " + tokenDeUsuarioNuevo();
+        String ruta = "/api/workshops/{id}/enroll";
+        long inscripcion = idDe(mockMvc.perform(post(ruta, id).header("Authorization", usuario))
+                .andExpect(status().isCreated()));
+
+        if ("FINALIZADO".equals(estado)) {
+            cambiarEstado(id, "EN_CURSO").andExpect(status().isOk());
+        }
+        cambiarEstado(id, estado).andExpect(status().isOk())
+                .andExpect(jsonPath("$.occupiedSlots").value(1))
+                .andExpect(jsonPath("$.availableSlots").value(1));
+
+        mockMvc.perform(delete(ruta, id).header("Authorization", usuario))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").value("El taller debe estar en estado PROGRAMADO"));
+        mockMvc.perform(get("/api/workshops/{id}", id).header("Authorization", usuario))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value(estado))
+                .andExpect(jsonPath("$.occupiedSlots").value(1))
+                .andExpect(jsonPath("$.availableSlots").value(1));
+        mockMvc.perform(get("/api/enrollments/my").header("Authorization", usuario))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].id").value(inscripcion));
     }
 
     @Test
