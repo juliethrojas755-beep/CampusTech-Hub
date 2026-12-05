@@ -1,5 +1,6 @@
 package com.campustech.hub.security;
 
+import com.campustech.hub.exception.ErrorResponse;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -12,10 +13,6 @@ import org.springframework.security.web.access.AccessDeniedHandler;
 import org.springframework.stereotype.Component;
 
 import java.io.IOException;
-import java.time.LocalDateTime;
-import java.time.temporal.ChronoUnit;
-import java.util.LinkedHashMap;
-import java.util.Map;
 
 @Component
 public class ManejadorErroresSeguridad implements AuthenticationEntryPoint, AccessDeniedHandler {
@@ -45,12 +42,7 @@ public class ManejadorErroresSeguridad implements AuthenticationEntryPoint, Acce
                                HttpServletResponse response,
                                HttpStatus estado,
                                String mensaje) throws IOException {
-        Map<String, Object> cuerpo = new LinkedHashMap<>();
-        cuerpo.put("timestamp", LocalDateTime.now().truncatedTo(ChronoUnit.SECONDS).toString());
-        cuerpo.put("status", estado.value());
-        cuerpo.put("error", estado.getReasonPhrase());
-        cuerpo.put("message", mensaje);
-        cuerpo.put("path", request.getRequestURI());
+        ErrorResponse cuerpo = ErrorResponse.of(estado, mensaje, request.getRequestURI());
 
         response.setStatus(estado.value());
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);
