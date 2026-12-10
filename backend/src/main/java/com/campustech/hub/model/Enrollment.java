@@ -59,5 +59,12 @@ public class Enrollment {
 
         this.enrolledAt = Objects.requireNonNull(
                 enrolledAt, "La fecha de inscripción es obligatoria");
+
+        @Column(nullable = false) private Boolean attended = false; Java public Boolean getAttended() {
+            return attended; }
+
+       public void setAttended(Boolean attended) {
+            this.attended = attended;
+        }
     }
 }

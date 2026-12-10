@@ -182,5 +182,8 @@ public class EnrollmentController {
 
         return ResponseEntity.ok(
                 enrollmentService.attendeesByWorkshop(workshopId));
+        @Operation( summary = "Registrar asistencia real de un inscrito", description = "Permite a un administrador marcar si el usuario asistió o no a un taller en estado EN_CURSO o FINALIZADO." ) @ApiResponses({ @ApiResponse(responseCode = "200", description = "Asistencia actualizada correctamente"), @ApiResponse(responseCode = "400", description = "Cuerpo de solicitud inválido"), @ApiResponse(responseCode = "403", description = "Acceso denegado (requiere rol ADMIN)"), @ApiResponse(responseCode = "404", description = "Inscripción no encontrada para ese usuario y taller"), @ApiResponse(responseCode = "409", description = "El taller está PROGRAMADO o CANCELADO") }) @PatchMapping("/api/workshops/{workshopId}/enrollments/{userId}/attendance") @PreAuthorize("hasRole('ADMIN')") public ResponseEntity updateAttendance( @PathVariable Long workshopId, @PathVariable Long userId, @Valid @RequestBody AttendanceRequest request )
+        {
+            return ResponseEntity.ok(enrollmentService.updateAttendance(workshopId, userId, request)); }
     }
 }

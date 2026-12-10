@@ -153,4 +153,19 @@ public class EnrollmentService {
                     "El taller debe estar en estado PROGRAMADO");
         }
     }
+    @Transactional
+    public EnrollmentResponse updateAttendance(Long workshopId, Long userId, AttendanceRequest request)
+    {
+        Enrollment enrollment = enrollmentRepository.findByUserIdAndWorkshopId(userId, workshopId) .orElseThrow(() -> new ResourceNotFoundException( "No se encontró inscripción para el usuario " + userId + " en el taller " + workshopId ));
+        WorkshopStatus status = enrollment.getWorkshop().getStatus();
+        if (status != WorkshopStatus.EN_CURSO && status != WorkshopStatus.FINALIZADO) {
+            throw new BusinessRuleException(
+                    "Solo se puede registrar asistencia cuando el taller está EN_CURSO o FINALIZADO. Estado actual: " + status
+            );
+        }
+
+        enrollment.setAttended(request.attended());
+        Enrollment updated = enrollmentRepository.save(enrollment);
+        return toResponse(updated);
+    }
 }
