@@ -54,6 +54,69 @@ class WorkshopControllerIntegracionTest {
     }
 
     @Test
+    void materialesDeApoyo_validanPermisosDatosYEstadoDelTaller() throws Exception {
+        long programado = idDe(crearTaller(tokenAdmin, "Taller con material", categoriaUnica(), 5, 10));
+        long cancelado = idDe(crearTaller(tokenAdmin, "Taller cancelado", categoriaUnica(), 5, 10));
+        cambiarEstado(cancelado, "CANCELADO").andExpect(status().isOk());
+
+        String ruta = "/api/workshops/{workshopId}/resources";
+        String admin = "Bearer " + tokenAdmin;
+        String usuario = "Bearer " + tokenDeUsuarioNuevo();
+        String enlace = "https://example.com/guia.pdf";
+        String recurso = """
+                {"title":"Guía","resourceUrl":"%s"}
+                """.formatted(enlace);
+
+        mockMvc.perform(get(ruta, programado)).andExpect(status().isUnauthorized());
+        mockMvc.perform(get(ruta, programado).header("Authorization", admin))
+                .andExpect(status().isOk()).andExpect(jsonPath("$", hasSize(0)));
+        mockMvc.perform(get(ruta, Long.MAX_VALUE).header("Authorization", usuario))
+                .andExpect(status().isNotFound());
+
+        mockMvc.perform(post(ruta, programado).header("Authorization", admin)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"title":"","resourceUrl":""}
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors.title").value("El título es obligatorio"))
+                .andExpect(jsonPath("$.fieldErrors.resourceUrl").value("La URL es obligatoria"));
+        mockMvc.perform(post(ruta, Long.MAX_VALUE).header("Authorization", admin)
+                        .contentType(MediaType.APPLICATION_JSON).content(recurso))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(post(ruta, cancelado).header("Authorization", admin)
+                        .contentType(MediaType.APPLICATION_JSON).content(recurso))
+                .andExpect(status().isConflict());
+        mockMvc.perform(post(ruta, programado).header("Authorization", usuario)
+                        .contentType(MediaType.APPLICATION_JSON).content(recurso))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(post(ruta, programado).header("Authorization", admin)
+                        .contentType(MediaType.APPLICATION_JSON).content(recurso))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.id").isNumber())
+                .andExpect(jsonPath("$.workshopId").value(programado))
+                .andExpect(jsonPath("$.resourceUrl").value(enlace));
+        mockMvc.perform(get(ruta, programado).header("Authorization", usuario))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].title").value("Guía"));
+        mockMvc.perform(get(ruta, cancelado).header("Authorization", usuario))
+                .andExpect(status().isOk()).andExpect(jsonPath("$", hasSize(0)));
+    }
+
+    @Test
+    void swaggerPublicaLasOperacionesDeMaterialDeApoyo() throws Exception {
+        String ruta = "$.paths['/api/workshops/{workshopId}/resources']";
+        mockMvc.perform(get("/swagger-ui.html")).andExpect(status().is3xxRedirection());
+        mockMvc.perform(get("/v3/api-docs"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath(ruta + ".post.summary").value("Agregar material de apoyo a un taller"))
+                .andExpect(jsonPath(ruta + ".get.summary").value("Listar materiales de un taller"));
+    }
+
+
+    @Test
     void adminCreaTaller_responde201ProgramadoYConTodosLosCuposLibres() throws Exception {
         crearTaller(tokenAdmin, "Spring Boot", categoriaUnica(), 5, 30)
                 .andExpect(status().isCreated())
