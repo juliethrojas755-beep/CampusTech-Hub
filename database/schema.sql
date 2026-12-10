@@ -90,3 +90,16 @@ CREATE TABLE IF NOT EXISTS `enrollments` (
 ) ENGINE=InnoDB
 DEFAULT CHARSET=utf8mb4
 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE IF NOT EXISTS `workshop_resources` (
+    `id` bigint NOT NULL AUTO_INCREMENT,
+    `title` varchar(100) NOT NULL,
+    `resource_url` varchar(255) NOT NULL,
+    `workshop_id` bigint NOT NULL,
+    PRIMARY KEY (`id`),
+    KEY `idx_workshop_resources_workshop` (`workshop_id`),
+    CONSTRAINT `fk_workshop_resources_workshop`
+        FOREIGN KEY (`workshop_id`) REFERENCES `workshops` (`id`)
+) ENGINE=InnoDB
+DEFAULT CHARSET=utf8mb4
+COLLATE=utf8mb4_0900_ai_ci;
