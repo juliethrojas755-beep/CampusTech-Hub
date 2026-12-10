@@ -302,3 +302,8 @@ revisados por otro miembro del equipo. La rama `main` contiene la versión estab
 El archivo [`AI_USAGE.md`](AI_USAGE.md) registra cronológicamente cada asistencia de IA empleada
 durante el proyecto: la fecha, el integrante, el modelo o agente, un resumen del prompt, los archivos
 intervenidos y la validación técnica que el equipo aplicó sobre ese código.
+
+
+## commits del examen
+
+![img.png](img.png)
